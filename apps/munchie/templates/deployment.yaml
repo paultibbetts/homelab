@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: munchie
+  namespace: munchie
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: munchie
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: munchie
+    spec:
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: munchie
+          image: gitea.cloud.paultibbetts.uk/paul/munchie:main
+          imagePullPolicy: Always
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+          envFrom:
+            - secretRef:
+                name: munchie-env
+          env:
+            - name: MEALIE_URL
+              value: https://mealie.cloud.paultibbetts.uk
+            - name: GROCY_URL
+              value: http://grocy.grocy.svc.cluster.local:80
+            - name: GROCY_MEALIE_SYNC_URL
+              value: http://grocy-mealie-sync.grocy-mealie-sync.svc.cluster.local:3000
+            - name: SPARKYFITNESS_URL
+              value: https://sparkyfitness.lab.paultibbetts.uk
+            - name: FOODIE_URL
+              value: https://mealie-enricher.cloud.paultibbetts.uk
+            - name: NTFY_URL
+              value: https://ntfy.cloud.paultibbetts.uk
+            - name: NTFY_TOPIC
+              value: foodcheckin
+            - name: APP_BASE_URL
+              value: https://munchie.lab.paultibbetts.uk
+            - name: APP_PORT
+              value: "8000"
+            - name: SYNC_MAPPING_WRITES_SUPPORTED
+              value: "false"
+            - name: AUTH_MODE
+              value: oidc
+            - name: OIDC_ISSUER
+              value: https://auth.cloud.paultibbetts.uk/oauth2/openid/munchie
+            - name: OIDC_DISCOVERY_URL
+              value: https://auth.cloud.paultibbetts.uk/oauth2/openid/munchie/.well-known/openid-configuration
+            - name: OIDC_CLIENT_ID
+              value: munchie
+            - name: OIDC_REDIRECT_URI
+              value: https://munchie.lab.paultibbetts.uk/auth/callback
+            - name: OIDC_GROUP_CLAIM
+              value: munchie_roles
+            - name: OIDC_AUTHORIZED_GROUPS
+              value: family_member
+            - name: OIDC_ADMINISTRATOR_GROUPS
+              value: administrator
+          ports:
+            - name: http
+              containerPort: 8000
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 18
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: munchie-data
