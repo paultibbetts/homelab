@@ -1,5 +1,9 @@
 image: ghcr.io/open-webui/open-webui:v0.14.0-slim
 ollamaBaseUrl: http://ollama.ollama.svc.cluster.local:11434
+realtimeAudio:
+  enabled: true
+  apiBaseUrl: https://speech.cloud.paultibbetts.uk/v1
+  model: strata-gaming-pc
 nodeSelector:
   kubernetes.io/arch: arm64
   kubernetes.io/hostname: talos-1as-xc7

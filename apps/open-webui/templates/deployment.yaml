@@ -31,6 +31,23 @@ spec:
               value: {{ .Values.ollamaBaseUrl | quote }}
             - name: WEBUI_SECRET_KEY_FILE
               value: /app/backend/data/.webui_secret_key
+            {{- if .Values.realtimeAudio.enabled }}
+            - name: AUDIO_REALTIME_ENABLED
+              value: "true"
+            - name: AUDIO_REALTIME_PROVIDER
+              value: "openai"
+            - name: AUDIO_REALTIME_AUTH_TYPE
+              value: "api_key"
+            - name: AUDIO_REALTIME_OPENAI_API_BASE_URL
+              value: {{ .Values.realtimeAudio.apiBaseUrl | quote }}
+            - name: AUDIO_REALTIME_MODEL
+              value: {{ required "realtimeAudio.model is required when realtime audio is enabled" .Values.realtimeAudio.model | quote }}
+            - name: AUDIO_REALTIME_OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: open-webui-realtime-audio
+                  key: api-key
+            {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           startupProbe:

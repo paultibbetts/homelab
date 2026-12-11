@@ -1,5 +1,31 @@
 # Open WebUI
 
+## Realtime speech trial
+
+The chart has an opt-in `realtimeAudio` configuration for the speech-to-speech
+Realtime API. It is enabled in the chart for an initial integration test.
+The default model query value is `strata-gaming-pc`, configurable in values;
+the speech server selects its underlying LLM separately using its own
+`--model_name` configuration. Open WebUI will connect to
+`wss://speech.cloud.paultibbetts.uk/v1/realtime?model=strata-gaming-pc`.
+The ignored `secret.shh.yaml` contains a placeholder:
+replace it locally with the Caddy bearer token and apply it with
+`kubectl apply -f apps/open-webui/secret.shh.yaml`; never commit it. Set
+`realtimeAudio.enabled` to true before deploying. The Secret must exist before
+the pod starts. Verify the WebSocket handshake and model parameter acceptance
+once the speech server is deployed.
+
+Open WebUI persists audio settings in its database; the environment variables
+are initial defaults and do not override existing persisted values. After the
+chart is deployed, configure the Realtime provider, base URL, model and token
+in the Open WebUI administrator audio settings, or use its supported settings
+API. The secret is therefore also stored in the Open WebUI database; protect
+its PVC and backups. Do not disable persistent configuration or reset the
+database. Confirm the effective settings and test a voice call. The Caddy-to-PC
+hop uses unencrypted HTTP on the LAN and requires Windows firewall restrictions.
+On rollback set `realtimeAudio.enabled` false and restore the audio settings in
+Open WebUI; remove the Secret only when no longer needed.
+
 A single trial instance connects to the existing Ollama service. Argo CD's apps
 ApplicationSet discovers this chart and creates the `open-webui` namespace.
 After merging, check `kubectl -n open-webui rollout status deploy/open-webui`
