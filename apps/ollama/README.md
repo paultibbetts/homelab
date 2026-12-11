@@ -9,8 +9,18 @@ it is accidentally given the label.
 
 ## Deploy after review
 
-1. Confirm node headroom and review `metal/patches/nodes/ollama-rk1.yaml`. Apply
-   this patch **only** to `10.1.21.214`, using the existing Talos credentials:
+1. Confirm node headroom and review `metal/patches/nodes/ollama-rk1.yaml`. The
+   existing Talos initial and normal apply scripts include this patch only when
+   applying the shared control-plane configuration to `10.1.21.214`. Run the
+   normal configuration workflow from `metal/` when applying all nodes:
+
+   ```sh
+   ./scripts/01-generate-config
+   ./scripts/10-apply-config
+   ```
+
+   To apply only the label to the existing node without reapplying the shared
+   configuration to every node, use the existing Talos credentials:
 
    ```sh
    talosctl --talosconfig ./metal/talosconfig --endpoints 10.1.21.214 \
@@ -19,9 +29,9 @@ it is accidentally given the label.
    kubectl get node talos-1as-xc7 --show-labels
    ```
 
-   Check Talos output and existing labels; do not apply this patch to the shared
-   generated control-plane config. Keep it in the node's configuration workflow
-   when regenerating or replacing that node.
+   Check Talos output and existing labels. The node-specific patch is not added
+   to the shared generated configuration; the apply scripts layer it on only
+   for the target IP. Update the scripts and selector if that node is replaced.
 2. Commit and push the reviewed files using the normal GitOps workflow. Argo CD
    discovers the chart and reconciles the Longhorn config application. Wait for
    `longhorn-models`, then `kubectl -n ollama rollout status deploy/ollama` and

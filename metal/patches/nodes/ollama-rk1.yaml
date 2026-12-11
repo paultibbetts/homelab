@@ -1,0 +1,4 @@
+# Apply only to 10.1.21.214; do not add this patch to the shared control-plane config.
+machine:
+  nodeLabels:
+    inference.homelab.paultibbetts.uk/cpu-llm: "true"

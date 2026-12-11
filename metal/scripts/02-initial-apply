@@ -4,14 +4,13 @@
 set -e
 
 source "$(dirname "$0")/lib/env"
+source "$(dirname "$0")/lib/apply-controlplane"
 
 : "${CONTROL_PLANE_IP:?CONTROL_PLANE_IP is required}"
 
 for ip in "${CONTROL_PLANE_IP[@]}"; do
   echo "=== Applying configuration to node $ip ==="
-  talosctl apply-config --insecure \
-    --nodes $ip \
-    --file controlplane.yaml
+  apply_controlplane "$ip" --insecure
   echo "Configuration applied to $ip"
   echo ""
 done
