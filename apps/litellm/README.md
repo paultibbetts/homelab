@@ -8,6 +8,18 @@ Redis; dynamic virtual-key and UI configuration features requiring a database
 are not enabled. All clients share the master key, which is an administrator
 credential: use only on the trusted homelab network.
 
+`macbook-qwen` is a separate trial route to `qwen3.5:9b` via
+`https://macbook-ollama.cloud.paultibbetts.uk`. It requires the manually created
+`litellm-macbook-ollama` Secret with key `MACBOOK_OLLAMA_API_KEY`; no value is
+stored in Git. Enable ai-share on the MacBook before using this route. When it
+is off, requests fail; `minimal` and `assistant` remain on the RK1. There is no
+automatic fallback. LiteLLM verifies HTTPS to the ingress normally, but the
+ingress forwards to the MacBook over HTTP: the token and conversation content
+are exposed on that LAN hop and the ingress cannot authenticate its upstream.
+This is an explicitly accepted trial limitation. Restore verified upstream TLS
+before relying on end-to-end encryption. Streaming, tool calls, provider
+availability and the ingress source address still require end-to-end testing.
+
 ## Deployment and secret
 
 Edit the ignored `apps/litellm/secret.shh.yaml` locally and replace the

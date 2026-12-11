@@ -16,6 +16,12 @@ data:
           model: ollama_chat/qwen3.5:0.8b
           api_base: http://ollama.ollama.svc.cluster.local:11434
           think: false
+      - model_name: macbook-qwen
+        litellm_params:
+          model: ollama_chat/qwen3.5:9b
+          api_base: https://macbook-ollama.cloud.paultibbetts.uk
+          api_key: os.environ/MACBOOK_OLLAMA_API_KEY
+          think: false
     litellm_settings:
       turn_off_message_logging: true
     general_settings:

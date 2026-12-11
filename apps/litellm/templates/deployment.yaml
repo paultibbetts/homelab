@@ -33,6 +33,11 @@ spec:
                   key: master-key
             - name: LITELLM_TELEMETRY_DISABLED
               value: "true"
+            - name: MACBOOK_OLLAMA_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-macbook-ollama
+                  key: MACBOOK_OLLAMA_API_KEY
           ports:
             - name: http
               containerPort: 4000
