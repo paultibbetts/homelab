@@ -94,6 +94,9 @@ spec:
             - ".spec.template"
     {{ `{{- end }}` }}
     {{ `{{- if eq .path.basename "opengist" }}` }}
+    metadata:
+      annotations:
+        argocd.argoproj.io/compare-options: ServerSideDiff=false
     spec:
       syncPolicy:
         syncOptions:
