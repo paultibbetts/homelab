@@ -1,3 +1,6 @@
+# Keep Penpot paused while retaining its data. Set these counts back to 1 to resume.
+supportingReplicas: 0
+
 penpot:
   fullnameOverride: penpot
 
@@ -18,29 +21,36 @@ penpot:
     redis:
       host: penpot-valkey
   backend:
+    replicaCount: 0
     resources:
       requests:
         memory: 512Mi
       limits:
         memory: 1Gi
   frontend:
+    replicaCount: 0
     resources:
       requests:
         memory: 128Mi
       limits:
         memory: 256Mi
   exporter:
+    replicaCount: 0
     resources:
       requests:
         memory: 128Mi
       limits:
         memory: 256Mi
   mcp:
+    replicaCount: 0
     resources:
       requests:
         memory: 128Mi
       limits:
         memory: 256Mi
+
+  adminConsole:
+    replicaCount: 0
 
   persistence:
     assets:

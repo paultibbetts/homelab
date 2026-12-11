@@ -8,7 +8,7 @@ metadata:
     app.kubernetes.io/component: valkey
 spec:
   serviceName: penpot-valkey
-  replicas: 1
+  replicas: {{ .Values.supportingReplicas }}
   selector:
     matchLabels:
       app.kubernetes.io/name: penpot
