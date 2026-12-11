@@ -1,6 +1,6 @@
 dependencies:
 - name: plane-ce
-  repository: https://helm.plane.so/
+  repository: file://vendor/plane-ce
   version: 1.9.2
-digest: sha256:e3e26faba3fd0285e6fafc9e64113f3a6c0b265a21e416d1c913a5bcad154bca
-generated: "2026-12-02T00:01:36.410214714Z"
+digest: sha256:4177394e2a62d8cfa77f42821f664fd3e31eac9d059961628085c1a60d9e07f7
+generated: "2026-12-11T16:49:44.949912Z"
