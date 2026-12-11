@@ -1,0 +1,15 @@
+image: ollama/ollama:0.40.21
+resources:
+  requests:
+    cpu: "2"
+    memory: 6Gi
+  limits:
+    cpu: "4"
+    memory: 8Gi
+storage:
+  className: longhorn-models
+  size: 40Gi
+nodeSelector:
+  kubernetes.io/arch: arm64
+  inference.homelab.paultibbetts.uk/cpu-llm: "true"
+  kubernetes.io/hostname: talos-1as-xc7

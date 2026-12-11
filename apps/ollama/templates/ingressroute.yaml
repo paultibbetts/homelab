@@ -1,0 +1,25 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: ollama
+  namespace: ollama
+  labels:
+    app.kubernetes.io/name: ollama
+  annotations:
+    external-dns.kubernetes.io/target: "traefik.lab.paultibbetts.uk"
+    gethomepage.dev/href: "https://ollama.lab.paultibbetts.uk"
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/description: Local LLM inference
+    gethomepage.dev/group: Apps
+    gethomepage.dev/icon: ollama.png
+    gethomepage.dev/name: Ollama
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`ollama.lab.paultibbetts.uk`)
+      kind: Rule
+      services:
+        - name: ollama
+          port: http
+  tls: {}
