@@ -64,6 +64,9 @@ spec:
 {{- if eq $stack.name "apps" }}
   templatePatch: |
     {{ `{{- if eq .path.basename "plane" }}` }}
+    metadata:
+      annotations:
+        argocd.argoproj.io/compare-options: ServerSideDiff=false
     spec:
       syncPolicy:
         syncOptions:
