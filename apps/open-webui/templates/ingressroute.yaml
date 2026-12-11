@@ -1,0 +1,25 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: open-webui
+  namespace: open-webui
+  labels:
+    app.kubernetes.io/name: open-webui
+  annotations:
+    external-dns.kubernetes.io/target: "traefik.lab.paultibbetts.uk"
+    gethomepage.dev/href: "https://open-webui.lab.paultibbetts.uk"
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/description: Local AI chat
+    gethomepage.dev/group: Apps
+    gethomepage.dev/icon: open-webui.png
+    gethomepage.dev/name: Open WebUI
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`open-webui.lab.paultibbetts.uk`)
+      kind: Rule
+      services:
+        - name: open-webui
+          port: http
+  tls: {}

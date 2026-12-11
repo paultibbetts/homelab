@@ -1,0 +1,13 @@
+image: ghcr.io/open-webui/open-webui:v0.14.0-slim
+ollamaBaseUrl: http://ollama.ollama.svc.cluster.local:11434
+nodeSelector:
+  kubernetes.io/arch: arm64
+  kubernetes.io/hostname: talos-1as-xc7
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    memory: 1Gi
+storage:
+  size: 10Gi
