@@ -38,6 +38,13 @@ spec:
                 secretKeyRef:
                   name: litellm-macbook-ollama
                   key: MACBOOK_OLLAMA_API_KEY
+            {{- if .Values.strata.enabled }}
+            - name: STRATA_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-strata
+                  key: STRATA_API_KEY
+            {{- end }}
           ports:
             - name: http
               containerPort: 4000

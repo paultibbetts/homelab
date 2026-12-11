@@ -22,6 +22,14 @@ data:
           api_base: https://macbook-ollama.cloud.paultibbetts.uk
           api_key: os.environ/MACBOOK_OLLAMA_API_KEY
           think: false
+{{- if .Values.strata.enabled }}
+      - model_name: strata-gaming-pc
+        litellm_params:
+          model: {{ printf "openai/%s" .Values.strata.model | quote }}
+          api_base: {{ .Values.strata.apiBase | quote }}
+          api_key: os.environ/STRATA_API_KEY
+          timeout: 120
+{{- end }}
     litellm_settings:
       turn_off_message_logging: true
     general_settings:

@@ -20,6 +20,26 @@ This is an explicitly accepted trial limitation. Restore verified upstream TLS
 before relying on end-to-end encryption. Streaming, tool calls, provider
 availability and the ingress source address still require end-to-end testing.
 
+## Strata trial
+
+The chart can add `strata-gaming-pc` using the OpenAI-compatible API. The
+ingress is `https://strata.cloud.paultibbetts.uk/v1`. Authenticated discovery
+confirmed model ID `qwen4-35b-a3b-compact`. Create a Secret named
+`litellm-strata` in namespace `litellm`, with key `STRATA_API_KEY`, using your
+usual ignored `*.shh.yaml` file and `kubectl apply -f`; do not commit the file
+or paste the credential into chat. The Secret must exist before enabling
+`strata.enabled`, or the LiteLLM pod cannot start. Review the API URL and model
+ID and deploy through GitOps; set `strata.enabled` to false to remove the route.
+
+Strata runs only when Windows sharing is enabled. Version 0.2.29 remembers its
+sharing state after restart; explicitly stop sharing before quitting when it
+should be unavailable, and unload the model to free GPU memory. TLS terminates
+at homeprod ingress; the final HTTP hop exposes credentials and conversation
+content on the LAN. Keep the Windows firewall restricted to the ingress host.
+There is no provider fallback. Existing readiness probes do not test inference.
+The new Open WebUI model can use the existing LiteLLM connection; configure its
+description and disable tools and unqualified features in the UI after sync.
+
 ## Deployment and secret
 
 Edit the ignored `apps/litellm/secret.shh.yaml` locally and replace the
