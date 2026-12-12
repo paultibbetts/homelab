@@ -29,6 +29,20 @@ spec:
           env:
             - name: OLLAMA_BASE_URL
               value: {{ .Values.ollamaBaseUrl | quote }}
+            - name: ENABLE_WEB_SEARCH
+              value: {{ .Values.webSearch.enabled | quote }}
+            - name: WEB_SEARCH_ENGINE
+              value: {{ .Values.webSearch.engine | quote }}
+            - name: SEARXNG_QUERY_URL
+              value: {{ .Values.webSearch.queryUrl | quote }}
+            - name: SEARXNG_LANGUAGE
+              value: {{ .Values.webSearch.language | quote }}
+            - name: WEB_SEARCH_RESULT_COUNT
+              value: {{ .Values.webSearch.resultCount | quote }}
+            - name: WEB_SEARCH_CONCURRENT_REQUESTS
+              value: {{ .Values.webSearch.concurrentRequests | quote }}
+            - name: WEB_SEARCH_TRUST_ENV
+              value: {{ .Values.webSearch.trustEnv | quote }}
             - name: WEBUI_SECRET_KEY_FILE
               value: /app/backend/data/.webui_secret_key
             {{- if .Values.realtimeAudio.enabled }}

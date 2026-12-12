@@ -1,5 +1,17 @@
 # Open WebUI
 
+## Web search defaults
+
+`webSearch` values seed SearXNG as the provider for a fresh Open WebUI database,
+using the internal service URL, language, result count, concurrency and proxy
+environment trust specified in the chart. SearXNG's chart enables HTML and JSON.
+No Open WebUI administrator key or configuration Job is required.
+
+Open WebUI stores these settings in its database. Once saved, its persistent
+values take precedence over subsequent Helm changes; existing installations and
+UI changes are not reconciled back to Git. Change saved settings in the admin UI
+when needed. Rolling back the chart does not reset saved database settings.
+
 ## Realtime speech trial
 
 The chart has an opt-in `realtimeAudio` configuration for the speech-to-speech

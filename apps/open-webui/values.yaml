@@ -1,5 +1,13 @@
 image: ghcr.io/open-webui/open-webui:v0.14.0-slim
 ollamaBaseUrl: http://ollama.ollama.svc.cluster.local:11434
+webSearch:
+  enabled: true
+  engine: searxng
+  queryUrl: http://searxng.searxng.svc.cluster.local:8080/search
+  language: all
+  resultCount: 5
+  concurrentRequests: 3
+  trustEnv: true
 realtimeAudio:
   enabled: true
   apiBaseUrl: https://speech.cloud.paultibbetts.uk/v1
