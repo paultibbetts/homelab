@@ -108,19 +108,66 @@ the Gitea token scopes or the response sizes on the deployed instance.
 
 ## Plane on the development endpoint
 
-Plane uses the official `makeplane/plane-mcp-server` v0.3.7 ARM64 image. The
-same development connection federates Gitea and Plane, so Open WebUI does not
-need another connection. The gateway exposes `plane_project`, `plane_workitem`
-and `plane_state`; these tools include write and delete actions and operate on
-the real Plane instance. Their three definitions serialized to 11,906 bytes in
-the local test, before Gitea tools, Open WebUI instructions and model-specific
-formatting. This is not a token count. Only enable the development connection
-for assistants that need those tools.
+Plane uses the [official Plane MCP server](https://github.com/makeplane/plane-mcp-server)
+v0.3.7 pinned to its ARM64 image and the existing Plane CE v1.5.1 API. The
+development connection federates Gitea and Plane; Open WebUI needs no new
+connection. After syncing, refresh or reconnect the development tool server in
+Open WebUI if the new tools are not discovered, and enable it for the project
+manager assistant. Existing chats may need a new session.
 
-The gateway requires `per_page` between 1 and 10 for project and work-item
-lists. Work-item `search` is blocked because this server version ignores its
-page-size argument; use paginated lists and PQL where supported. Individual
-items and other action responses have no proven byte limit.
+The gateway exposes `plane_project`, `plane_workitem`, `plane_state`,
+`plane_label`, `plane_module`, `plane_cycle`, `plane_workitem_comment` and
+`plane_member`. These resource tools group multiple actions into each schema.
+They can change real Plane data. Existing project, work item and state tools
+include delete actions; the gateway blocks deletion of labels, modules, cycles
+and comments. `plane_member` is limited to `me`; it returns the identity whose
+Plane token the gateway uses. Only enable the development connection for
+assistants trusted with these permissions. The shared development bearer key is
+not a separate per-agent authorisation boundary.
+
+### Guide for project manager agents
+
+- Discover projects with `plane_project(action="list", per_page=10)` and
+  retrieve a project by UUID. Project retrieval returns `module_view`,
+  `cycle_view` and other feature flags.
+- List labels with `plane_label(action="list", project_id=..., per_page=10)`;
+  results include names and UUIDs. Use `create` and `update` to manage labels,
+  then `plane_workitem(action="manage_label", ..., add_label_id=...)` or
+  `remove_label_id` to change an item's labels.
+- Use `plane_module` to list, create and update modules and
+  `manage_workitems` with `add_ids` or `remove_ids` to change membership.
+  Modules must first be enabled in the project's Plane settings.
+- Use `plane_state` for project states and `plane_cycle` for iterations;
+  cycles must be enabled in project settings. Cycle creation requires an
+  `owned_by` user UUID; `plane_member(action="me")` returns the current user.
+- Use `plane_workitem` to create, retrieve and update work items. Set `parent`
+  to a work-item UUID for a parent-child relationship. Use
+  `plane_workitem_comment` to create, list and retrieve comments.
+- `plane_workitem(action="search", query=...)` searches work-item names and
+  identifiers across the workspace. The current CE API defaults to at most ten
+  summaries; it does not provide pagination through this MCP action, so refine
+  the query if ten are returned. Do not assume this default survives an upgrade.
+- For supported list actions, set `per_page` to 1–10 and follow the returned
+  cursor. Individual descriptions, comments and other fields are not bounded
+  by bytes, even when the number of results is limited.
+
+### Plane CE compatibility
+
+The MCP server's `project` actions `get_features` and `update_features` call a
+route absent from this CE installation. The gateway rejects them with a concise
+message; use project retrieval to inspect flags, and Plane project settings to
+change them. In particular, SLOP's `module_view` was observed to be false:
+enable Modules for that project in the Plane UI before asking the agent to
+create a module. Enable Cycles there if needed. Do not treat labels as modules.
+
+PQL filtering returned an unsupported-edition error from the installed API;
+the gateway rejects nonempty PQL to avoid returning a large reference with the
+error. Search by name or identifier, or page through lists instead. The upstream
+`workitem_relation` dependency operations returned 404 and are not exposed;
+parent-child links do work. Epic work-item types are documented as a Pro
+feature and are not part of this CE integration. The MCP server advertises
+additional tools, but they are intentionally not exposed without compatibility
+and response-size testing. See the [upstream CE feature endpoint issue](https://github.com/makeplane/plane-mcp-server/issues/234).
 
 Create a Plane API token with the desired write permissions and find the
 workspace slug in your Plane workspace URL. Add them to the existing ignored
@@ -139,24 +186,32 @@ loopback OAuth placeholder settings; the gateway uses only its API-key route.
 No OAuth registration or database is required. The adapter listens only on a
 ClusterIP service; request/response payload logging is disabled. TCP probes
 only show that the port is listening, not that Plane's API is healthy.
+The gateway injects one shared Plane token and workspace slug for all clients;
+changes are attributed to the owner of that token. Per-agent Plane identities
+and credentials are not configured. No additional secret is needed for the
+expanded tool list.
 
-The repository also prepares an upgrade of Plane CE from v1.2.1 to v1.5.1:
-v1.2.1 lacks the `projects-lite` endpoint used by the official adapter, while
-v1.5.1 provides it. The vendored chart's migrator Job is versioned because
-Argo CD renders a fixed Helm revision; sync waves run it before upgrading the
-Plane application Deployments. Database migrations may not be reversible by
-simply reverting the images. Check the migration Job and Plane rollout before
-testing the adapter. The actual upgrade, token validation and Plane API calls
-have not been tested against the running installation.
 A failed upstream may be skipped, but an upstream authentication rejection can
 still disrupt the federated connection. Test Gitea and Plane together after
-rollout. No real Plane projects have been modified by local tests.
+rollout.
 
-Local tests used the official container, the pinned gateway and a fixture API.
-Discovery returned the three selected Plane tools; project listing and fixture
-project creation succeeded while Gitea was unavailable. The image started as
-a non-root user with a read-only filesystem. The adapter used about 128 MiB at
-idle locally; the chart requests 192 MiB and limits it to 512 MiB as a trial.
+An isolated instance of the pinned gateway was tested with the real Plane MCP
+server and temporary projects. It discovered eight Plane tools with 24,842
+serialized schema bytes, excluding Gitea and client formatting; bytes are not
+tokens. Tests covered project retrieval, label create/list/update and assignment,
+module create/list/update and adding and removing an item, cycle list/create/update, state
+list/create/update, item create/retrieve/update and parent, and comment
+create/list/retrieve. A 12-match search returned ten summaries. Test projects
+were deleted afterwards. Retest the deployed gateway and Open WebUI after sync;
+some other actions remain unvalidated. The adapter used about 128 MiB idle in an earlier
+local test; the chart requests 192 MiB and limits it to 512 MiB as a trial.
+
+After sync, reconnect the Development Gateway in Open WebUI if needed. Ask the
+project manager to list the tools, list SLOP's labels, and inspect its project
+features. Enable Modules in SLOP's project settings, then ask it to create the
+requested module and labels. To roll back the expansion, revert the gateway
+values change through Git and sync Argo CD; the existing Plane data and secret
+remain in place.
 
 ## Validation and rollback
 

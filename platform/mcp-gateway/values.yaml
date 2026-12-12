@@ -126,7 +126,7 @@ agentgateway-standalone:
           mcpAuthorization:
             rules:
               - 'mcp.tool.target == "gitea" && mcp.tool.name in ["search_repos", "list_issues", "list_pull_requests"]'
-              - 'mcp.tool.target == "plane" && mcp.tool.name in ["project", "workitem", "state"]'
+              - 'mcp.tool.target == "plane" && mcp.tool.name in ["project", "workitem", "state", "label", "module", "cycle", "workitem_comment", "member"]'
           mcpGuardrails:
             processors:
               - kind: expression
@@ -140,18 +140,40 @@ agentgateway-standalone:
                 methods:
                   tools/call: request
                 condition: >-
-                  mcp.params.name == 'workitem' &&
-                  has(mcp.params.arguments.action) && mcp.params.arguments.action == 'search'
-                reject: "Plane search has no page-size control; use a paginated work-item list."
+                  mcp.params.name in ['project', 'workitem', 'state', 'label', 'module', 'cycle', 'workitem_comment'] &&
+                  has(mcp.params.arguments.action) &&
+                  mcp.params.arguments.action in ['list', 'list_archived', 'list_workitems'] &&
+                  (!has(mcp.params.arguments.per_page) || mcp.params.arguments.per_page < 1 || mcp.params.arguments.per_page > 10)
+                reject: "Set per_page to 1 through 10 for Plane lists."
               - kind: expression
                 methods:
                   tools/call: request
                 condition: >-
-                  mcp.params.name in ['project', 'workitem'] &&
+                  mcp.params.name in ['label', 'module', 'cycle', 'workitem_comment'] &&
+                  has(mcp.params.arguments.action) && mcp.params.arguments.action == 'delete'
+                reject: "Deleting Plane labels, modules, cycles and comments is not enabled."
+              - kind: expression
+                methods:
+                  tools/call: request
+                condition: >-
+                  mcp.params.name == 'member' &&
                   has(mcp.params.arguments.action) &&
-                  mcp.params.arguments.action in ['list', 'list_archived'] &&
-                  (!has(mcp.params.arguments.per_page) || mcp.params.arguments.per_page < 1 || mcp.params.arguments.per_page > 10)
-                reject: "Set per_page to 1 through 10 for Plane lists."
+                  mcp.params.arguments.action != 'me'
+                reject: "Only the current Plane identity is available from the member tool."
+              - kind: expression
+                methods:
+                  tools/call: request
+                condition: >-
+                  mcp.params.name == 'project' && has(mcp.params.arguments.action) &&
+                  mcp.params.arguments.action in ['get_features', 'update_features']
+                reject: "Plane CE does not provide this endpoint. Retrieve the project to inspect its feature flags; change them in Plane."
+              - kind: expression
+                methods:
+                  tools/call: request
+                condition: >-
+                  mcp.params.name in ['workitem', 'module', 'cycle'] &&
+                  has(mcp.params.arguments.pql) && mcp.params.arguments.pql != ''
+                reject: "PQL filtering is not supported by this Plane CE API."
         backends:
           - mcp:
               failureMode: failOpen
