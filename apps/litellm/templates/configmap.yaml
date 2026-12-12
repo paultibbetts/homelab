@@ -18,7 +18,7 @@ data:
           think: false
       - model_name: macbook-qwen
         litellm_params:
-          model: ollama_chat/qwen3.5:9b
+          model: ollama_chat/qwen3.8:27b
           api_base: https://macbook-ollama.cloud.paultibbetts.uk
           api_key: os.environ/MACBOOK_OLLAMA_API_KEY
           think: false

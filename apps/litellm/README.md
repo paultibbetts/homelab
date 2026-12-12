@@ -8,7 +8,7 @@ Redis; dynamic virtual-key and UI configuration features requiring a database
 are not enabled. All clients share the master key, which is an administrator
 credential: use only on the trusted homelab network.
 
-`macbook-qwen` is a separate trial route to `qwen3.5:9b` via
+`macbook-qwen` is a separate trial route to `qwen3.8:27b` via
 `https://macbook-ollama.cloud.paultibbetts.uk`. It requires the manually created
 `litellm-macbook-ollama` Secret with key `MACBOOK_OLLAMA_API_KEY`; no value is
 stored in Git. Enable ai-share on the MacBook before using this route. When it
@@ -24,7 +24,7 @@ availability and the ingress source address still require end-to-end testing.
 
 The chart can add `strata-gaming-pc` using the OpenAI-compatible API. The
 ingress is `https://strata.cloud.paultibbetts.uk/v1`. Authenticated discovery
-confirmed model ID `qwen4-35b-a3b-compact`. Create a Secret named
+confirmed model ID `qwen4-35b-a3b-balanced`. Create a Secret named
 `litellm-strata` in namespace `litellm`, with key `STRATA_API_KEY`, using your
 usual ignored `*.shh.yaml` file and `kubectl apply -f`; do not commit the file
 or paste the credential into chat. The Secret must exist before enabling
