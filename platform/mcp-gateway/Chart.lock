@@ -1,0 +1,6 @@
+dependencies:
+- name: agentgateway-standalone
+  repository: oci://cr.agentgateway.dev/charts
+  version: v1.8.1
+digest: sha256:91f5bd5170f19ea981e50bd741bccdfd4997984bbb84022b321ec7664def63c2
+generated: "2026-12-12T17:05:12.203806Z"

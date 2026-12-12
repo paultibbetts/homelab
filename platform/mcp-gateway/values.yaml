@@ -1,0 +1,86 @@
+mealie:
+  image: ghcr.io/loidolt/mealie-agent-mcp:0.1.1@sha256:9ba106f7eaab88042be1d7360b182bc305910914a87e73a408b0d8af14f8107e
+  baseUrl: https://mealie.cloud.paultibbetts.uk
+
+agentgateway-standalone:
+  fullnameOverride: mcp-gateway
+  serviceAccount:
+    create: false
+    name: mcp-gateway
+  image:
+    tag: v1.8.1
+  gateway:
+    service:
+      type: ClusterIP
+  session:
+    secretName: mcp-gateway-secrets
+  monitoring:
+    enabled: true
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  extraEnv:
+    - name: MCP_CLIENT_KEY
+      valueFrom:
+        secretKeyRef:
+          name: mcp-gateway-secrets
+          key: client-key
+    - name: MCP_UPSTREAM_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: mcp-gateway-secrets
+          key: upstream-token
+  config:
+    frontendPolicies:
+      http:
+        maxConcurrentRequests: 32
+    gateways:
+      default:
+        port: 4000
+    routes:
+      - name: household
+        matches:
+          - path:
+              exact: /household/mcp
+        policies:
+          localRateLimit:
+            - maxTokens: 60
+              tokensPerFill: 60
+              fillInterval: 1m
+              type: requests
+          apiKey:
+            mode: strict
+            keys:
+              - key: "$MCP_CLIENT_KEY"
+                metadata:
+                  user: openwebui
+          mcpAuthorization:
+            rules:
+              - 'mcp.tool.target == "mealie" && mcp.tool.name in ["search_recipes", "get_recipe"]'
+          mcpGuardrails:
+            processors:
+              - kind: expression
+                methods:
+                  tools/call: request
+                condition: >-
+                  mcp.params.name == 'search_recipes' &&
+                  (!has(mcp.params.arguments.per_page) || mcp.params.arguments.per_page > 10)
+                reject: "Set per_page to 1 through 10."
+        backends:
+          - mcp:
+              failureMode: failOpen
+              prefixMode: always
+              targets:
+                - name: mealie
+                  mcp:
+                    host: http://mealie-mcp:8000/mcp
+                  policies:
+                    backendAuth:
+                      key: "$MCP_UPSTREAM_TOKEN"
+                    http:
+                      requestTimeout: 30s
+                    tcp:
+                      connectTimeout: 5s

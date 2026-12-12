@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mealie-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mealie-mcp
+  template:
+    metadata:
+      labels:
+        app: mealie-mcp
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: mealie-mcp
+          image: {{ required "Set mealie.image to a verified pinned ARM64 image" .Values.mealie.image | quote }}
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: MEALIE_URL
+              value: {{ .Values.mealie.baseUrl | quote }}
+            - name: MEALIE_MCP_READ_ONLY
+              value: "true"
+            - name: MEALIE_MCP_AUTH_MODE
+              value: bearer
+            - name: MEALIE_MCP_BEARER_TOKENS
+              valueFrom:
+                secretKeyRef:
+                  name: mcp-gateway-secrets
+                  key: upstream-token
+            - name: MEALIE_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: mcp-gateway-secrets
+                  key: mealie-api-token
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 384Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mealie-mcp
+spec:
+  type: ClusterIP
+  selector:
+    app: mealie-mcp
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

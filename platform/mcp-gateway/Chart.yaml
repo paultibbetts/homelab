@@ -1,0 +1,7 @@
+apiVersion: v2
+name: mcp-gateway
+version: 0.1.0
+dependencies:
+  - name: agentgateway-standalone
+    version: v1.8.1
+    repository: oci://cr.agentgateway.dev/charts
