@@ -62,8 +62,8 @@ delegation. Do not enable this for other assistants until those tests pass.
 
 For Codex, configure an HTTP MCP server using the private HTTPS URL and its
 own gateway credential after a separate credential has been added to the chart;
-the current trial key is intended for Open WebUI. Additional identities and
-tool groups are not configured yet.
+the current trial key is intended for Open WebUI. Additional client identities
+are not configured yet.
 
 ## Gitea development endpoint
 
@@ -105,6 +105,58 @@ the pinned gateway: MCP discovery returned three tools (2,480 serialized schema
 bytes), a one-result repository search succeeded, oversized or omitted page
 sizes were rejected, and a write tool could not be invoked. This does not prove
 the Gitea token scopes or the response sizes on the deployed instance.
+
+## Plane on the development endpoint
+
+Plane uses the official `makeplane/plane-mcp-server` v0.3.7 ARM64 image. The
+same development connection federates Gitea and Plane, so Open WebUI does not
+need another connection. The gateway exposes `plane_project`, `plane_workitem`
+and `plane_state`; these tools include write and delete actions and operate on
+the real Plane instance. Their three definitions serialized to 11,906 bytes in
+the local test, before Gitea tools, Open WebUI instructions and model-specific
+formatting. This is not a token count. Only enable the development connection
+for assistants that need those tools.
+
+The gateway requires `per_page` between 1 and 10 for project and work-item
+lists. Work-item `search` is blocked because this server version ignores its
+page-size argument; use paginated lists and PQL where supported. Individual
+items and other action responses have no proven byte limit.
+
+Create a Plane API token with the desired write permissions and find the
+workspace slug in your Plane workspace URL. Add them to the existing ignored
+`secret.shh.yaml` as `plane-api-token` and `plane-workspace-slug`. Reapply the
+Secret **before merging and syncing**; the new gateway pod cannot start if the
+keys are missing. Existing secret values must remain in that file:
+
+```sh
+kubectl apply -f platform/mcp-gateway/secret.shh.yaml
+```
+
+The adapter calls the Plane API via the internal
+`http://plane-api.plane.svc.cluster.local:8000` service. Version 0.3.7 starts
+its unused OAuth routes even for API-key HTTP, so it requires non-functional
+loopback OAuth placeholder settings; the gateway uses only its API-key route.
+No OAuth registration or database is required. The adapter listens only on a
+ClusterIP service; request/response payload logging is disabled. TCP probes
+only show that the port is listening, not that Plane's API is healthy.
+
+The repository also prepares an upgrade of Plane CE from v1.2.1 to v1.5.1:
+v1.2.1 lacks the `projects-lite` endpoint used by the official adapter, while
+v1.5.1 provides it. The vendored chart's migrator Job is versioned because
+Argo CD renders a fixed Helm revision; sync waves run it before upgrading the
+Plane application Deployments. Database migrations may not be reversible by
+simply reverting the images. Check the migration Job and Plane rollout before
+testing the adapter. The actual upgrade, token validation and Plane API calls
+have not been tested against the running installation.
+A failed upstream may be skipped, but an upstream authentication rejection can
+still disrupt the federated connection. Test Gitea and Plane together after
+rollout. No real Plane projects have been modified by local tests.
+
+Local tests used the official container, the pinned gateway and a fixture API.
+Discovery returned the three selected Plane tools; project listing and fixture
+project creation succeeded while Gitea was unavailable. The image started as
+a non-root user with a read-only filesystem. The adapter used about 128 MiB at
+idle locally; the chart requests 192 MiB and limits it to 512 MiB as a trial.
 
 ## Validation and rollback
 
