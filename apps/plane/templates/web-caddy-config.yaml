@@ -1,0 +1,9 @@
+{{- with (index .Values "plane-ce" "web" "caddyConfig") }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $.Release.Name }}-web-caddy
+data:
+  Caddyfile: |
+{{ . | nindent 4 }}
+{{- end }}
