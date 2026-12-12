@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: plane-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: plane-mcp
+  template:
+    metadata:
+      labels:
+        app: plane-mcp
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: plane-mcp
+          image: {{ .Values.plane.image | quote }}
+          env:
+            - name: PLANE_INTERNAL_BASE_URL
+              value: {{ .Values.plane.baseUrl | quote }}
+            - name: LOG_PAYLOADS
+              value: "false"
+            # This release initializes OAuth even when only API-key HTTP is used.
+            # The unused loopback-only OAuth configuration is not a credential.
+            - name: PLANE_OAUTH_PROVIDER_CLIENT_ID
+              value: unused
+            - name: PLANE_OAUTH_PROVIDER_CLIENT_SECRET
+              value: unused
+            - name: PLANE_OAUTH_PROVIDER_BASE_URL
+              value: http://127.0.0.1:8211
+            - name: HOME
+              value: /tmp
+          ports:
+            - name: http
+              containerPort: 8211
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            tcpSocket:
+              port: http
+          livenessProbe:
+            tcpSocket:
+              port: http
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: plane-mcp
+spec:
+  type: ClusterIP
+  selector:
+    app: plane-mcp
+  ports:
+    - name: http
+      port: 8211
+      targetPort: http
