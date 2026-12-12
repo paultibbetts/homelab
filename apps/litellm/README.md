@@ -23,8 +23,10 @@ availability and the ingress source address still require end-to-end testing.
 ## Strata trial
 
 The chart can add `strata-gaming-pc` using the OpenAI-compatible API. The
-ingress is `https://strata.cloud.paultibbetts.uk/v1`. Authenticated discovery
-confirmed model ID `qwen4-35b-a3b-balanced`. Create a Secret named
+ingress is `https://strata.cloud.paultibbetts.uk/v1`. The generic upstream model
+name `strata` lets the running Strata server select its loaded model. A direct
+test with compact loaded returned `qwen4-35b-a3b-compact`; recheck this behaviour
+after Strata updates. Create a Secret named
 `litellm-strata` in namespace `litellm`, with key `STRATA_API_KEY`, using your
 usual ignored `*.shh.yaml` file and `kubectl apply -f`; do not commit the file
 or paste the credential into chat. The Secret must exist before enabling

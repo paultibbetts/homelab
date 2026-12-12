@@ -2,7 +2,7 @@ image: ghcr.io/berriai/litellm:1.113.2@sha256:3240d342bce2caced846dd911b71a893e2
 strata:
   enabled: true
   apiBase: https://strata.cloud.paultibbetts.uk/v1
-  model: qwen4-35b-a3b-balanced
+  model: strata
 nodeSelector:
   kubernetes.io/arch: arm64
   kubernetes.io/hostname: talos-1as-xc7
