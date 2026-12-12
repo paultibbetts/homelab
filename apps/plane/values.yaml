@@ -1,5 +1,5 @@
 plane-ce:
-  planeVersion: v1.2.1
+  planeVersion: v1.5.1
 
   ingress:
     enabled: false
@@ -34,37 +34,51 @@ plane-ce:
     volumeSize: 20Gi
 
   web:
+    annotations:
+      argocd.argoproj.io/sync-wave: "1"
     pullPolicy: IfNotPresent
     memoryRequest: 128Mi
     memoryLimit: 256Mi
 
   space:
+    annotations:
+      argocd.argoproj.io/sync-wave: "1"
     pullPolicy: IfNotPresent
     memoryRequest: 128Mi
     memoryLimit: 256Mi
 
   admin:
+    annotations:
+      argocd.argoproj.io/sync-wave: "1"
     pullPolicy: IfNotPresent
     memoryRequest: 128Mi
     memoryLimit: 256Mi
 
   live:
+    annotations:
+      argocd.argoproj.io/sync-wave: "1"
     pullPolicy: IfNotPresent
     memoryRequest: 128Mi
     memoryLimit: 256Mi
 
   api:
+    annotations:
+      argocd.argoproj.io/sync-wave: "1"
     pullPolicy: IfNotPresent
     memoryRequest: 512Mi
     memoryLimit: 1Gi
 
   worker:
+    annotations:
+      argocd.argoproj.io/sync-wave: "1"
     pullPolicy: IfNotPresent
     concurrency: 2
     memoryRequest: 512Mi
     memoryLimit: 1Gi
 
   beatworker:
+    annotations:
+      argocd.argoproj.io/sync-wave: "1"
     pullPolicy: IfNotPresent
     memoryRequest: 512Mi
     memoryLimit: 1Gi

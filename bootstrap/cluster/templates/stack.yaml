@@ -82,13 +82,6 @@ spec:
             - ".spec.volumeClaimTemplates[].kind"
         - group: batch
           kind: Job
-          name: plane-api-migrate-1
-          jqPathExpressions:
-            - ".spec.selector"
-            - ".spec.template"
-        - group: batch
-          kind: Job
-          name: plane-minio-bucket-1
           jqPathExpressions:
             - ".spec.selector"
             - ".spec.template"

@@ -3,8 +3,12 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   namespace: {{ .Release.Namespace }}
-  name: {{ .Release.Name }}-api-migrate-{{ .Release.Revision }}
-  {{- include "plane.labelsAndAnnotations" (dict "context" $ "values" .Values.api) }}
+  # Argo CD renders Helm revision 1 on every sync. Include the version so a
+  # new migration Job is created for each Plane upgrade.
+  name: {{ .Release.Name }}-api-migrate-{{ .Values.planeVersion | replace "." "-" }}-{{ .Release.Revision }}
+  {{- include "plane.labelsAndAnnotations" (dict "context" $ "values" (omit .Values.api "annotations")) }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
   backoffLimit: 3
   template:
