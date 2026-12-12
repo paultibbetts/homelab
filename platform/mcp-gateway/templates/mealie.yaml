@@ -13,6 +13,7 @@ spec:
         app: mealie-mcp
     spec:
       automountServiceAccountToken: false
+      enableServiceLinks: false
       containers:
         - name: mealie-mcp
           image: {{ required "Set mealie.image to a verified pinned ARM64 image" .Values.mealie.image | quote }}
@@ -20,6 +21,8 @@ spec:
             - name: http
               containerPort: 8000
           env:
+            - name: MEALIE_MCP_PORT
+              value: "8000"
             - name: MEALIE_URL
               value: {{ .Values.mealie.baseUrl | quote }}
             - name: MEALIE_MCP_READ_ONLY
