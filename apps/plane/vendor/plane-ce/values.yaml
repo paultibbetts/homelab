@@ -73,7 +73,7 @@ ssl:
 
 redis:
   local_setup: true
-  image: valkey/valkey:7.2.11-alpine
+  image: valkey/valkey:7.2.17-alpine
   servicePort: 6379
   storageClass: ""
   volumeSize: 100Mi
@@ -101,7 +101,7 @@ postgres:
 
 rabbitmq:
   local_setup: true
-  image: rabbitmq:3.13.6-management-alpine
+  image: rabbitmq:3.13.7-management-alpine
   pullPolicy: IfNotPresent
   servicePort: 5672
   managementPort: 15672

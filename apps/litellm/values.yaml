@@ -1,4 +1,4 @@
-image: ghcr.io/berriai/litellm:v1.113.1@sha256:ed66178fabd9cc65262953de9f930d0e2f465a4e054740d23abb83ca755c735f
+image: ghcr.io/berriai/litellm:1.113.2@sha256:3240d342bce2caced846dd911b71a893e26dee2df1a88e6faa2a81de0faeb754
 strata:
   enabled: true
   apiBase: https://strata.cloud.paultibbetts.uk/v1
