@@ -65,6 +65,47 @@ own gateway credential after a separate credential has been added to the chart;
 the current trial key is intended for Open WebUI. Additional identities and
 tool groups are not configured yet.
 
+## Gitea development endpoint
+
+The official `gitea/gitea-mcp-server` v1.13.0 runs separately in read-only
+mode, with a pinned ARM64 image. It exposes only `gitea_search_repos`,
+`gitea_list_issues`, and `gitea_list_pull_requests`. Each call must include
+`per_page` between 1 and 10. Results are reduced summaries, but text fields
+have no verified byte limit. The server drops pagination metadata for these
+calls; a full page does not prove whether more results exist. File content,
+diffs, attachment downloads, and all write tools are excluded.
+
+Create a dedicated Gitea access token with read-only repository and issue
+scopes and only the repository access needed. Put it in the ignored
+`secret.shh.yaml` file under `gitea-api-token`; do not put it in Git or paste it into chat.
+The gateway injects this token into requests to the Gitea adapter; the adapter
+does not hold the token. The adapter's ClusterIP is not an authentication
+boundary for clients that already possess their own Gitea credentials.
+
+**Reapply the existing Secret before merging or syncing this change:** the existing
+gateway Deployment needs the Secret to start. Applying it afterwards can leave
+the replacement gateway pod waiting and disrupt Mealie during the rollout.
+
+```sh
+kubectl apply -f platform/mcp-gateway/secret.shh.yaml
+```
+
+After the usual commit and merge, check Argo CD and the `gitea-mcp` and
+`mcp-gateway` deployment rollouts. The internal endpoint is
+`http://mcp-gateway.mcp-gateway.svc.cluster.local/development/mcp`; the private
+TLS endpoint is `https://mcp.lab.paultibbetts.uk/development/mcp`. Add the
+development endpoint as a second MCP connection in Open WebUI, using the
+existing gateway `client-key` as its Bearer credential. Its separate path
+keeps Gitea schemas out of household-only chats. Test repository search and
+issue and pull-request lists with a page size of 3, and retest Mealie after the
+gateway rolls out. No live Gitea data has yet been tested.
+
+The official adapter image was tested locally with an emulated Gitea API and
+the pinned gateway: MCP discovery returned three tools (2,480 serialized schema
+bytes), a one-result repository search succeeded, oversized or omitted page
+sizes were rejected, and a write tool could not be invoked. This does not prove
+the Gitea token scopes or the response sizes on the deployed instance.
+
 ## Validation and rollback
 
 Local tests used the pinned gateway binary, the adapter source, dummy

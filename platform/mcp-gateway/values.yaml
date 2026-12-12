@@ -2,6 +2,10 @@ mealie:
   image: ghcr.io/loidolt/mealie-agent-mcp:0.1.1@sha256:9ba106f7eaab88042be1d7360b182bc305910914a87e73a408b0d8af14f8107e
   baseUrl: https://mealie.cloud.paultibbetts.uk
 
+gitea:
+  image: gitea/gitea-mcp-server:1.13.0@sha256:3a67de897b76b339f23a292c95f6ff6e8b40ec68f861f535d116acf2e0dd79c8
+  baseUrl: https://gitea.cloud.paultibbetts.uk
+
 agentgateway-standalone:
   fullnameOverride: mcp-gateway
   serviceAccount:
@@ -33,6 +37,11 @@ agentgateway-standalone:
         secretKeyRef:
           name: mcp-gateway-secrets
           key: upstream-token
+    - name: GITEA_API_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: mcp-gateway-secrets
+          key: gitea-api-token
   config:
     frontendPolicies:
       http:
@@ -80,6 +89,49 @@ agentgateway-standalone:
                   policies:
                     backendAuth:
                       key: "$MCP_UPSTREAM_TOKEN"
+                    http:
+                      requestTimeout: 30s
+                    tcp:
+                      connectTimeout: 5s
+      - name: development
+        matches:
+          - path:
+              exact: /development/mcp
+        policies:
+          localRateLimit:
+            - maxTokens: 60
+              tokensPerFill: 60
+              fillInterval: 1m
+              type: requests
+          apiKey:
+            mode: strict
+            keys:
+              - key: "$MCP_CLIENT_KEY"
+                metadata:
+                  user: openwebui
+          mcpAuthorization:
+            rules:
+              - 'mcp.tool.target == "gitea" && mcp.tool.name in ["search_repos", "list_issues", "list_pull_requests"]'
+          mcpGuardrails:
+            processors:
+              - kind: expression
+                methods:
+                  tools/call: request
+                condition: >-
+                  mcp.params.name in ['search_repos', 'list_issues', 'list_pull_requests'] &&
+                  (!has(mcp.params.arguments.per_page) || mcp.params.arguments.per_page < 1 || mcp.params.arguments.per_page > 10)
+                reject: "Set per_page to 1 through 10."
+        backends:
+          - mcp:
+              failureMode: failOpen
+              prefixMode: always
+              targets:
+                - name: gitea
+                  mcp:
+                    host: http://gitea-mcp:8080/mcp
+                  policies:
+                    backendAuth:
+                      key: "$GITEA_API_TOKEN"
                     http:
                       requestTimeout: 30s
                     tcp:
