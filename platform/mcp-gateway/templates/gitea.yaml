@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gitea-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gitea-mcp
+  template:
+    metadata:
+      labels:
+        app: gitea-mcp
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: gitea-mcp
+          image: {{ .Values.gitea.image | quote }}
+          command: ["/app/gitea-mcp"]
+          args: ["-t", "http", "-p", "8080", "-r", "-O", "search_repos,list_issues,list_pull_requests"]
+          env:
+            - name: GITEA_HOST
+              value: {{ .Values.gitea.baseUrl | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gitea-mcp
+spec:
+  type: ClusterIP
+  selector:
+    app: gitea-mcp
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
