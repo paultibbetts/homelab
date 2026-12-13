@@ -18,8 +18,8 @@ data:
           think: false
       - model_name: macbook-qwen
         litellm_params:
-          model: ollama_chat/qwen3.8:27b
-          api_base: https://macbook-ollama.cloud.paultibbetts.uk
+          model: {{ printf "ollama_chat/%s" .Values.macbook.model | quote }}
+          api_base: {{ .Values.macbook.apiBase | quote }}
           api_key: os.environ/MACBOOK_OLLAMA_API_KEY
           think: false
 {{- if .Values.strata.enabled }}
@@ -29,6 +29,35 @@ data:
           api_base: {{ .Values.strata.apiBase | quote }}
           api_key: os.environ/STRATA_API_KEY
           timeout: 120
+{{- end }}
+{{- if .Values.localAuto.enabled }}
+{{- if not .Values.strata.enabled }}
+{{- fail "localAuto requires strata.enabled" }}
+{{- end }}
+      - model_name: local-auto
+        litellm_params:
+          model: {{ printf "ollama_chat/%s" .Values.localAuto.macbookModel | quote }}
+          api_base: {{ .Values.macbook.apiBase | quote }}
+          api_key: os.environ/MACBOOK_OLLAMA_API_KEY
+          think: false
+          max_parallel_requests: 1
+        model_info:
+          id: local-auto-macbook
+      - model_name: local-auto
+        litellm_params:
+          model: {{ printf "openai/%s" .Values.strata.model | quote }}
+          api_base: {{ .Values.strata.apiBase | quote }}
+          api_key: os.environ/STRATA_API_KEY
+          timeout: 120
+          max_parallel_requests: 1
+        model_info:
+          id: local-auto-gaming-pc
+    router_settings:
+      routing_strategy: least-busy
+      optional_pre_call_checks: [session_affinity]
+      deployment_affinity_ttl_seconds: 3600
+      num_retries: 1
+      cooldown_time: 60
 {{- end }}
     litellm_settings:
       turn_off_message_logging: true
