@@ -12,7 +12,7 @@ lead prompt and descriptions. The local `reconcile.py` uses the supported API,
 not direct database writes. It plans by default, backs up the entire writable
 model export and all model records with mode 0600 before applying, creates four
 private presets, updates the private owned `assistant`, and manages the Plane PM
-base, a clearly marked pagination guidance block appended to its existing prompt,
+base, its sort-order convention, a clearly marked pagination guidance block appended to its existing prompt,
 and instance sub-agent settings. It does not alter Robin, Brain or Food
 Assistant and never adds Robin as a delegation target. It aborts on name
 ambiguity, unexpected lead ownership,

@@ -20,6 +20,8 @@ BUILTIN_CATEGORIES = (
     "image_generation", "video_generation", "notes", "channels", "skills", "todos", "visualizations",
     *DISABLED_BUILTINS,
 )
+PLANE_OLD_SORT = "- Sort order: priority bands are numeric sort-order bands per module. Continue in steps of 10000 from the last assigned value."
+PLANE_SORT = "- Sort order: leave Plane's default ordering untouched unless the user explicitly asks to order subtasks. Only then inspect the relevant siblings and set their order as requested; do not scan unrelated work items or calculate module-wide bands."
 
 
 def request(url, token, path, payload=None):
@@ -104,6 +106,8 @@ def main():
             if entry.get("managed_guidance"):
                 desired["params"] = desired.get("params") or {}
                 prompt = desired["params"].get("system") or ""
+                if entry["name"] == "Plane PM":
+                    prompt = prompt.replace(PLANE_OLD_SORT, PLANE_SORT)
                 start = "<!-- homelab-plane-pagination:start -->"
                 end = "<!-- homelab-plane-pagination:end -->"
                 if prompt.count(start) != prompt.count(end) or prompt.count(start) > 1:
