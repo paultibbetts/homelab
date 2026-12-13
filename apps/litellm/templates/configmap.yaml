@@ -22,13 +22,16 @@ data:
           api_base: {{ .Values.macbook.apiBase | quote }}
           api_key: os.environ/MACBOOK_OLLAMA_API_KEY
           think: false
+          timeout: {{ .Values.localAuto.timeoutSeconds }}
+          stream_timeout: {{ .Values.localAuto.timeoutSeconds }}
 {{- if .Values.strata.enabled }}
       - model_name: strata-gaming-pc
         litellm_params:
           model: {{ printf "openai/%s" .Values.strata.model | quote }}
           api_base: {{ .Values.strata.apiBase | quote }}
           api_key: os.environ/STRATA_API_KEY
-          timeout: 120
+          timeout: {{ .Values.localAuto.timeoutSeconds }}
+          stream_timeout: {{ .Values.localAuto.timeoutSeconds }}
 {{- end }}
 {{- if .Values.localAuto.enabled }}
 {{- if not .Values.strata.enabled }}
@@ -40,18 +43,29 @@ data:
           api_base: {{ .Values.macbook.apiBase | quote }}
           api_key: os.environ/MACBOOK_OLLAMA_API_KEY
           think: false
-          max_parallel_requests: 1
+          timeout: {{ .Values.localAuto.timeoutSeconds }}
+          stream_timeout: {{ .Values.localAuto.timeoutSeconds }}
+          max_parallel_requests: {{ .Values.localAuto.maxOutstandingPerDeployment }}
         model_info:
           id: local-auto-macbook
+          allowed_fails_policy:
+            BadGatewayErrorAllowedFails: 0
+            RateLimitErrorAllowedFails: 1000
+            ServiceUnavailableErrorAllowedFails: 1000
       - model_name: local-auto
         litellm_params:
           model: {{ printf "openai/%s" .Values.strata.model | quote }}
           api_base: {{ .Values.strata.apiBase | quote }}
           api_key: os.environ/STRATA_API_KEY
-          timeout: 120
-          max_parallel_requests: 1
+          timeout: {{ .Values.localAuto.timeoutSeconds }}
+          stream_timeout: {{ .Values.localAuto.timeoutSeconds }}
+          max_parallel_requests: {{ .Values.localAuto.maxOutstandingPerDeployment }}
         model_info:
           id: local-auto-gaming-pc
+          allowed_fails_policy:
+            BadGatewayErrorAllowedFails: 0
+            RateLimitErrorAllowedFails: 1000
+            ServiceUnavailableErrorAllowedFails: 1000
     router_settings:
       routing_strategy: least-busy
       optional_pre_call_checks: [session_affinity]

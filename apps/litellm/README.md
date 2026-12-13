@@ -128,38 +128,59 @@ Kubernetes Secrets. Install the pool model on the MacBook before testing.
 `strata.enabled` must be
 true. This is not yet a validated production pool.
 
-LiteLLM's least-busy counters
-include the model group, while `max_parallel_requests` is per deployment and
-per proxy process. The explicit routes and `local-auto` are separate
-deployments, so an explicit request can overlap a `local-auto` request on the
-same worker. Direct connections to Ollama or Strata bypass LiteLLM altogether.
-The experimental caps of one therefore do not enforce one request per physical
-worker. A single replica and Recreate rollout avoid overlapping pods, but do not
-establish that the image runs only one proxy process. Redis shares some router
-state, but does not turn these per-process caps or per-group counters into a
-physical-worker semaphore. Do not assume repeated model IDs across groups fix
-this: deployment-ID collisions can alter registry behaviour and must be tested.
-Hide the explicit models in Open WebUI and use `local-auto` for normal traffic
-to reduce accidental overlap. This does not prevent clients from calling the
-explicit IDs or reaching workers directly. Enforcement needs a proven worker-side
-limit, or shared admission and occupancy
-accounting that covers every access path. Explicit traffic must also contribute
-to automatic routing's busy signal. Until then, direct or explicit requests can
-overlap pool requests and cause them to queue or fail at the worker.
+`local-auto` uses least-busy routing and allows up to eight outstanding requests
+per LiteLLM deployment and proxy process, including requests waiting at a worker.
+The limit is an admission bound, not an inference concurrency setting: a ninth
+request selected for that deployment can receive a 429 rather than wait. The
+worker receives up to eight requests and manages execution and its local queue.
+Strata documents one executing request by default and a server queue; preserve
+its existing single-slot settings. Ollama has native model scheduling and
+`OLLAMA_NUM_PARALLEL`, `OLLAMA_MAX_LOADED_MODELS`, and `OLLAMA_MAX_QUEUE` server
+settings. The MacBook's Ollama 0.40.22 process had none of these explicitly set
+when inspected: its MLX runner chooses parallelism according to available memory,
+and the documented server queue default is 512. It is therefore not verified to
+run exactly one inference at a time. To require one per model and bound the
+server-wide queue, configure `OLLAMA_NUM_PARALLEL=1`,
+`OLLAMA_MAX_LOADED_MODELS=1` and, for example, `OLLAMA_MAX_QUEUE=8` in the
+MacBook Ollama service environment and restart Ollama when convenient. The Mac
+service is not managed by this chart; these are manual host settings and do not
+turn sharing on. Verify actual running settings and queue behaviour afterward.
 
-The experiment selects native `least-busy`, one retry, a 60-second cooldown,
-and a one-hour idle session-affinity TTL. It does not schedule regular worker
+Limits are per deployment/process, not per physical worker: explicit aliases,
+other proxy processes and direct connections have separate accounting. Native
+worker scheduling remains responsible for execution across these paths. The
+gateway limit does not bound aggregate worker queue size. Least-busy counts the
+pool's outstanding calls, including waiting calls, but cannot see direct or
+explicit traffic. Affinity may keep a session on a busy worker. It cannot move a
+request after it has joined a worker queue. No shared queue or global FIFO is
+provided; adding a worker does not change the client model ID.
+
+The pool uses one retry, a 60-second cooldown, and a one-hour idle
+session-affinity TTL. A 502 Bad Gateway is configured to trigger cooldown after
+the first failure; 429 and 503 have a high tolerance so temporary congestion is
+not normally classified as an outage. Failure mappings and retries are still
+subject to LiteLLM behaviour; the first request to a previously unseen offline
+worker can fail. If both are offline, the request fails; it is not queued for a
+worker to return. After cooldown expiry a new request can try a recovered worker.
+The pool does not schedule regular worker
 health probes: a request can discover an offline machine, and cooldown expiry
 allows another request to try it again. LiteLLM's background model health checks
 can issue inference and potentially load models, consume capacity or disturb
-sleep; `/health/readiness` and `/health/liveliness` in the Deployment check the
-proxy, not worker availability. Do not enable model probes without measuring
-those effects. Actual retry, cooldown, busy-response and failover behaviour
-must be tested with the pinned image; a retry after streaming has started cannot
-be assumed to resume a response. If both workers are busy, the experimental
-per-deployment caps are intended to reject rather than queue, but the precise
-response and retry timing remain unverified. Limits and cooldowns are local to
-this instance; restarts lose in-memory state.
+sleep; `/health/readiness` and `/health/liveliness` check the proxy, not worker
+availability. A retry after streaming has started cannot be assumed to resume a
+response. Cooldowns and affinity are in-memory and reset on restart.
+
+LiteLLM's MacBook and Strata routes use 1,800 seconds for both request and
+stream timeouts, allowing for native queueing and slow first tokens. Open WebUI's
+outbound total timeout is 2,100 seconds, including queueing and generation; it
+applies to its other outbound requests too. The repository's Traefik settings do
+not override its default unlimited response write and response-header timeouts;
+the MacBook Caddy configuration likewise does not set upstream response-header
+or read timeouts. Other ingress/tunnel layers, browser connections and clients
+may impose shorter limits, and the external worker ingress settings are not
+managed here. Connection establishment is governed by client and ingress defaults,
+not a separately configured LiteLLM connect timeout. Verify long queued streams
+end to end; these settings do not promise unlimited waits.
 
 Affinity uses `x-litellm-session-id` for each conversation turn and tool
 iteration. In Open WebUI v0.14.0, edit the existing LiteLLM connection under
@@ -183,8 +204,20 @@ capability should select its explicit ID. Native least-busy does not express a
 reliable gaming-PC preference on idle ties, and this configuration does not
 filter by capability. Preference, physical-worker accounting, capability
 filtering and a defined cross-worker queue need further design; no custom service
-is introduced here. Once the pool is made safe, adding a compatible worker to the
-model group would leave the `local-auto` client ID unchanged.
+is introduced here.
+
+### Mock verification
+
+The pinned LiteLLM 1.113.2 image was tested with two temporary HTTP mock workers,
+each serializing requests for three seconds and streaming a short response. Four
+simultaneous calls all returned 200: two per worker completed in approximately
+3 and 6 seconds. With one mock returning 502, three simultaneous calls completed
+on the other in approximately 3, 6 and 9 seconds. Both mocks returning 502
+produced a 502; after restoration and the test's 10-second cooldown, four calls
+again reached both. A separate test with a one-second stream timeout returned
+408 in about two seconds including one retry. These tests used mock queues, not
+real Ollama, Strata, Open WebUI, ingress or tool calls; they do not prove the
+production end-to-end acceptance test or the real workers' queue bounds.
 
 ### Validation after deployment
 
@@ -220,7 +253,7 @@ both the stream and worker logs, including cancellation and partial failure.
    simultaneous new sessions. Repeat with both occupied and measure whether
    the next request fails or waits. Repeat with an explicit request holding each
    worker and `local-auto` arriving, and vice versa. Observe actual worker-side
-   active counts; this is the expected cross-alias blocker above. Also test
+   active counts and queue depths across aliases. Also test
    direct worker traffic and multiple proxy processes if used.
 3. Disconnect each worker in turn, disable Strata inference sharing, and retry
    with both unavailable. Observe errors, retry count, cooldown, latency and

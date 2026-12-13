@@ -27,6 +27,9 @@ spec:
             - name: http
               containerPort: 8080
           env:
+            # Leave time for LiteLLM's worker queue and inference timeout.
+            - name: AIOHTTP_CLIENT_TIMEOUT
+              value: {{ .Values.inferenceTimeoutSeconds | quote }}
             {{- if .Values.oidc.enabled }}
             - name: ENABLE_OAUTH_PERSISTENT_CONFIG
               value: "false"

@@ -1,4 +1,5 @@
 image: ghcr.io/open-webui/open-webui:v0.14.0-slim
+inferenceTimeoutSeconds: 2100
 oidc:
   enabled: true
   providerUrl: https://auth.cloud.paultibbetts.uk/oauth2/openid/openwebui/.well-known/openid-configuration
