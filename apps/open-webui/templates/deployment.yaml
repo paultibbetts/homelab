@@ -27,6 +27,49 @@ spec:
             - name: http
               containerPort: 8080
           env:
+            {{- if .Values.oidc.enabled }}
+            - name: ENABLE_OAUTH_PERSISTENT_CONFIG
+              value: "false"
+            - name: OAUTH_CLIENT_ID
+              value: {{ .Values.oidc.clientId | quote }}
+            - name: OAUTH_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.oidc.secretName | quote }}
+                  key: client-secret
+            - name: OPENID_PROVIDER_URL
+              value: {{ .Values.oidc.providerUrl | quote }}
+            - name: OPENID_REDIRECT_URI
+              value: {{ .Values.oidc.redirectUrl | quote }}
+            - name: OAUTH_PROVIDER_NAME
+              value: "Kanidm"
+            - name: OAUTH_SCOPES
+              value: "openid profile email groups"
+            - name: OAUTH_CODE_CHALLENGE_METHOD
+              value: "S256"
+            - name: OAUTH_TOKEN_ENDPOINT_AUTH_METHOD
+              value: "client_secret_basic"
+            - name: ENABLE_OAUTH_SIGNUP
+              value: "true"
+            - name: OAUTH_MERGE_ACCOUNTS_BY_EMAIL
+              value: {{ .Values.oidc.mergeAccountsByEmail | quote }}
+            - name: ENABLE_OAUTH_ROLE_MANAGEMENT
+              value: "true"
+            - name: OAUTH_ROLES_CLAIM
+              value: "openwebui_groups"
+            - name: OAUTH_ALLOWED_ROLES
+              value: "openwebui_users"
+            - name: OAUTH_ADMIN_ROLES
+              value: "openwebui_admins"
+            - name: ENABLE_OAUTH_GROUP_MANAGEMENT
+              value: "true"
+            - name: ENABLE_OAUTH_GROUP_CREATION
+              value: "true"
+            - name: OAUTH_GROUPS_CLAIM
+              value: "openwebui_groups"
+            - name: OAUTH_GROUP_DEFAULT_SHARE
+              value: "false"
+            {{- end }}
             - name: OLLAMA_BASE_URL
               value: {{ .Values.ollamaBaseUrl | quote }}
             - name: ENABLE_WEB_SEARCH

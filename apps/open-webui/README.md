@@ -1,5 +1,120 @@
 # Open WebUI
 
+## Kanidm SSO
+
+The chart configures the generic OpenID Connect provider in Open WebUI v0.14.0.
+The callback is `https://open-webui.lab.paultibbetts.uk/oauth/oidc/callback`;
+discovery is `https://auth.cloud.paultibbetts.uk/oauth2/openid/openwebui/.well-known/openid-configuration`.
+It uses the confidential `openwebui` client, HTTP Basic client authentication,
+S256 PKCE, and `openid profile email groups`. Kanidm grants these scopes only to
+`openwebui_users`. Its custom `openwebui_groups` array contains only the four
+Open WebUI group names. Open WebUI uses that claim both for roles and group sync,
+instead of creating groups for every group in Kanidm's standard `groups` claim.
+
+`openwebui_users` is required for access; `openwebui_admins` confers the admin
+role. The `openwebui_family` and `openwebui_developers` groups do not themselves
+grant login: add users to `openwebui_users` as well. The script adds the existing
+`paul` account to users, admins and developers, and `steve` and `wendy` to users
+and family. It creates no person accounts; all three must already exist.
+The groups are created in Open WebUI when their first member signs in; create
+them manually first if needed to configure access grants before onboarding.
+Role and group synchronisation occurs on sign-in; do not assume revoking a
+Kanidm membership immediately terminates already-issued Open WebUI sessions.
+
+### Provision and deploy
+
+1. Before sync, ensure local password login works and back up the Open WebUI PVC,
+   including the database and `.webui_secret_key`. Record the existing account
+   email, role, group memberships, assistant access grants and OAuth settings.
+   `ENABLE_OAUTH_PERSISTENT_CONFIG=false` makes OAuth settings come from these
+   environment values; any existing database-stored OAuth provider settings
+   will no longer be effective while enabled. Other persistent configuration is
+   left enabled. Do not reset it.
+2. Authenticate with the Kanidm CLI and run the script from the repo root:
+
+   ```sh
+   kanidm login -D idm_admin
+   KANIDM_ADMIN=idm_admin ./kanidm-open-webui.sh
+   ```
+
+   It inspects existing objects, adds only missing direct membership and never
+   resets the client secret. It stops if it cannot distinguish a missing object
+   from a lookup error or finds an unexpected client. If you customise
+   `OPEN_WEBUI_URL`, also update the chart's redirect URL and ingress.
+3. Retrieve the client secret privately with
+   `kanidm system oauth2 show-basic-secret openwebui -D idm_admin`. Put it in
+   the ignored `apps/open-webui/oidc-secret.shh.yaml` placeholder and apply it
+   with `kubectl apply -f apps/open-webui/oidc-secret.shh.yaml`. Do this before
+   the GitOps sync: a missing Secret prevents the replacement pod starting.
+   Do not overwrite `secret.shh.yaml`, which holds the Realtime audio Secret.
+   Never commit either file, paste the secret into chat, or run the provisioning
+   script with shell tracing enabled.
+4. Verify the new discovery document exists and advertises S256, `ES256`, and
+   `client_secret_basic`, then commit, merge and sync through the usual workflow.
+   Check the Open WebUI Deployment rollout and that password login still works.
+   The client-specific discovery document is created by step 2; it cannot be
+   checked against the real client before provisioning.
+
+### Link the existing account safely
+
+Email merging is deliberately disabled (`oidc.mergeAccountsByEmail: false`).
+Do not sign in with a different Kanidm email first: that would create a separate
+account. With the same email, Open WebUI rejects a duplicate while merging is
+off. Open WebUI v0.14.0 matches the provider email to the existing account but
+does **not** itself check `email_verified`. Before temporarily enabling merging,
+verify that the current Open WebUI account's email exactly matches Paul's
+Kanidm email, and that untrusted Kanidm users cannot claim or change their email
+to another user's address. Inspect the actual Kanidm access controls and claims;
+`email_verified` alone is not a substitute for controlling who can set it.
+
+Group sync can remove existing Open WebUI group memberships that are absent
+from the IdP claim. Audit existing groups and permissions before the first SSO
+login; preserve any intentionally local groups using the supported
+`OAUTH_BLOCKED_GROUPS` setting if needed, and test the result. On a successful
+login role sync can also change the account's Open WebUI role. Confirm Paul is
+in both `openwebui_users` and `openwebui_admins` before signing in.
+
+Only after those checks, set `oidc.mergeAccountsByEmail: true` in Git and sync.
+In a separate browser session, use Kanidm sign-in and confirm that the original
+account, conversations, models and admin access are present. Then set the
+value back to `false` and sync again. The linked provider subject persists;
+future SSO logins should use that subject, while local password login remains
+available. If email trust cannot be established, leave merging disabled and do
+not use SSO for the existing account until a safe supported linking approach is
+available. No automatic database edits or account deletion are involved.
+
+### Manual access control and verification
+
+Open WebUI models, assistants, MCP connections and access grants are stored in
+its database. This chart does not reset or manage them. Before granting family
+access, inspect each item for public/everyone grants and remove those where
+inappropriate. Give `openwebui_developers` access to software factory assistants,
+development models and the Development Gateway; give `openwebui_family` access
+to the intended general, household and Mealie resources. Review inherited
+model/provider access, direct connections, workspace tool creation and sharing
+permissions as well as tool-server access. Avoid granting users the ability to
+create executable tools or make direct connections unless explicitly intended.
+Leave unrelated existing assistant settings intact.
+
+The gateway currently uses the same bearer key for household and development
+routes; it does not enforce a per-user or per-group boundary. Open WebUI access
+grants are therefore essential, and anyone who obtains the shared key and can
+reach the gateway can access both routes. Do not distribute that key to family
+members; consider separate gateway identities as a follow-up.
+
+Test using distinct permitted developer and family accounts and a Kanidm user
+outside `openwebui_users`. Verify the latter cannot authorise the client, family
+cannot use or invoke the Development Gateway or development models through UI
+or API, and family cannot read another user's private chat. Verify a developer
+can access the intended tools, and that only an administrator has admin access.
+Do not rely on system prompts or merely hiding a tool in an assistant.
+
+To roll back SSO, set `oidc.enabled: false`, sync and use the existing password
+login. The PVC, user accounts, OAuth links, groups and stored settings remain;
+disabling SSO does not reverse synchronised group or role changes. The manually
+applied Secret is not chart-managed and can be removed separately once no longer
+needed. Re-enable any previously used OAuth provider settings deliberately.
+
 ## Web search defaults
 
 `webSearch` values seed SearXNG as the provider for a fresh Open WebUI database,

@@ -1,4 +1,12 @@
 image: ghcr.io/open-webui/open-webui:v0.14.0-slim
+oidc:
+  enabled: true
+  providerUrl: https://auth.cloud.paultibbetts.uk/oauth2/openid/openwebui/.well-known/openid-configuration
+  redirectUrl: https://open-webui.lab.paultibbetts.uk/oauth/oidc/callback
+  clientId: openwebui
+  secretName: open-webui-oidc
+  # Enable only temporarily after checking the existing account and Kanidm email policy.
+  mergeAccountsByEmail: false
 ollamaBaseUrl: http://ollama.ollama.svc.cluster.local:11434
 webSearch:
   enabled: true
