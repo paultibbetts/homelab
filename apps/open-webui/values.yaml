@@ -6,7 +6,7 @@ oidc:
   clientId: openwebui
   secretName: open-webui-oidc
   # Enable only temporarily after checking the existing account and Kanidm email policy.
-  mergeAccountsByEmail: false
+  mergeAccountsByEmail: true
 ollamaBaseUrl: http://ollama.ollama.svc.cluster.local:11434
 webSearch:
   enabled: true
