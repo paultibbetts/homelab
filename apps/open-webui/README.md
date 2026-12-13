@@ -180,23 +180,18 @@ The pod targets the 32 GB RK1 to avoid overloading the two 8 GB nodes. If it is
 offline Open WebUI is unavailable. To roll back, revert the chart in Git and
 sync; the PVC is retained. Delete the PVC only if its data is no longer needed.
 
-## Trial capability profiles
+## RK1 trial capability profile
 
-LiteLLM exposes `minimal` and `assistant`; both currently use the same 4,096
-context RK1 model and default to no thinking. They are not separate compute
-capacity. The RK1 is a lightweight fallback; `assistant` is provisional and
-must not be presented as a capable tool agent until an appropriate provider is
-added and tested. A future MacBook backend can be added behind LiteLLM without
-changing the Open WebUI connection.
+LiteLLM's `minimal` uses the 4,096-context RK1 model and defaults to no thinking.
+The old RK1 `assistant` route is retired; the `assistant` ID is being reused for
+the personal assistant described in [the personal assistant guide](personal-assistant/README.md).
 
 The Open WebUI model profiles and background task switches are stored in its
-existing database, not in this chart. In admin Settings > Models, edit both
-aliases and save the settings:
+existing database, not in this chart. In admin Settings > Models, edit the
+`minimal` profile and save the settings:
 
 - Description for `minimal`: "Restricted always-on RK1 CPU model for short
   conversations and simple tasks. Tools and advanced features are disabled."
-- Description for `assistant`: "Provisional assistant using the RK1 fallback;
-  advanced tools await a qualified provider with sufficient context."
 - Under Features disable vision, file upload, web search, image/video generation,
   code interpreter, terminal and memory. Under Builtin Tools switch off every
   category; ensure Tools, Knowledge, Skills and subagents are empty. Check the
@@ -205,7 +200,7 @@ aliases and save the settings:
 - In Advanced Params set max output tokens to 256; leave context at 4096. This
   is an adjustable default, not a guarantee that per-request overrides are
   blocked. Keep system prompts blank or short. LiteLLM sets `think: false` for
-  both aliases; verify client parameters do not override it.
+  `minimal`; verify client parameters do not override it.
 - In admin Settings > System Model, turn off title, tag, follow-up and
   autocomplete generation. Disable search/retrieval query generation if not
   using those features. These are instance-wide settings and can be re-enabled

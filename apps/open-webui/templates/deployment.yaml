@@ -27,6 +27,19 @@ spec:
             - name: http
               containerPort: 8080
           env:
+            {{- if .Values.subagents.enabled }}
+            # These seed Open WebUI's persistent settings; inspect saved values too.
+            - name: ENABLE_SUBAGENTS
+              value: "true"
+            - name: SUBAGENTS_MAX_CONCURRENT
+              value: {{ .Values.subagents.maxConcurrent | quote }}
+            - name: SUBAGENTS_MAX_ASYNC
+              value: {{ .Values.subagents.maxAsync | quote }}
+            - name: SUBAGENTS_MAX_ITERATIONS
+              value: {{ .Values.subagents.maxIterations | quote }}
+            - name: SUBAGENTS_MAX_OUTPUT
+              value: {{ .Values.subagents.maxOutput | quote }}
+            {{- end }}
             # Leave time for LiteLLM's worker queue and inference timeout.
             - name: AIOHTTP_CLIENT_TIMEOUT
               value: {{ .Values.inferenceTimeoutSeconds | quote }}

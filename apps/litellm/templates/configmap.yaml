@@ -11,11 +11,6 @@ data:
           model: ollama_chat/qwen3.5:0.8b
           api_base: http://ollama.ollama.svc.cluster.local:11434
           think: false
-      - model_name: assistant
-        litellm_params:
-          model: ollama_chat/qwen3.5:0.8b
-          api_base: http://ollama.ollama.svc.cluster.local:11434
-          think: false
       - model_name: macbook-qwen
         litellm_params:
           model: {{ printf "ollama_chat/%s" .Values.macbook.model | quote }}

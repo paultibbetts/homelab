@@ -1,4 +1,11 @@
 image: ghcr.io/open-webui/open-webui:v0.14.0-slim
+subagents:
+  # API reconciliation also updates the persisted instance settings.
+  enabled: true
+  maxConcurrent: 2
+  maxAsync: 2
+  maxIterations: 8
+  maxOutput: 12000
 inferenceTimeoutSeconds: 2100
 oidc:
   enabled: true
