@@ -73,7 +73,7 @@ ssl:
 
 redis:
   local_setup: true
-  image: valkey/valkey:7.2.17-alpine
+  image: valkey/valkey:9.2.2-alpine
   servicePort: 6379
   storageClass: ""
   volumeSize: 100Mi
