@@ -108,6 +108,39 @@ the Gitea token scopes or the response sizes on the deployed instance.
 
 ## Plane on the development endpoint
 
+### Plane Steward skill
+
+The Open WebUI Plane Steward skill source is maintained alongside this gateway in
+[`skills/plane-steward/SKILL.md`](skills/plane-steward/SKILL.md). It includes
+the project conventions and cursor pagination instructions. The `plane-steward`
+skill must already exist in Open WebUI; its ownership, access grants, activation,
+metadata, other files and model attachments are not managed by the script.
+The Plane PM model also has pagination guidance because a delegated sub-agent
+may inherit its parent chat's skills rather than its own.
+
+Open WebUI stores skills in its database; this chart does not automatically
+reconcile them. After reviewing and committing changes, check and apply them
+using the existing Open WebUI API token and a private backup directory:
+
+```sh
+python3 platform/mcp-gateway/skills/plane-steward/reconcile.py --token-file /private/tmp/open-webui-api-key --backup-dir /private/tmp/open-webui-backups
+python3 platform/mcp-gateway/skills/plane-steward/reconcile.py --token-file /private/tmp/open-webui-api-key --backup-dir /private/tmp/open-webui-backups --apply
+```
+
+The first command reports content drift without changing anything. The second
+backs up the current skill metadata, access grants and every skill file before
+updating only `SKILL.md`. It uses the current Open WebUI version ID to reject
+concurrent edits. Repeating it when content matches makes no update. API
+credentials are never stored in Git. Argo CD alone does not apply the skill;
+automatic reconciliation would require a separately configured credential and
+job with an appropriate backup destination.
+
+Verify the reconciler with:
+
+```sh
+python3 platform/mcp-gateway/skills/plane-steward/test_reconcile.py
+```
+
 Plane uses the [official Plane MCP server](https://github.com/makeplane/plane-mcp-server)
 v0.3.7 pinned to its ARM64 image and the existing Plane CE v1.5.1 API. The
 development connection federates Gitea and Plane; Open WebUI needs no new
@@ -148,8 +181,25 @@ not a separate per-agent authorisation boundary.
   summaries; it does not provide pagination through this MCP action, so refine
   the query if ten are returned. Do not assume this default survives an upgrade.
 - For supported list actions, set `per_page` to 1–10 and follow the returned
-  cursor. Individual descriptions, comments and other fields are not bounded
-  by bytes, even when the number of results is limited.
+  cursor. For example, call `plane_workitem(action="list", project_id=...,
+  per_page=10)`, then pass the exact returned `next_cursor` as `cursor` on the
+  next call with the same project and page size. Continue while
+  `next_page_results` is true; stop when it is false even if `next_cursor` is
+  nonempty. Repeating a call without `cursor` repeats page one. If the cursor
+  or IDs repeat, stop and report an incomplete listing instead of looping.
+  The workspace-wide work-item list returned 404 on the installed CE API;
+  specify the project ID. Individual descriptions, comments and other fields
+  are not bounded by bytes, even when the number of results is limited; use
+  `fields` for a smaller list and retrieve details separately when needed.
+
+On 13 December 2026, the live gateway's project-scoped BRAIN work-item list
+returned 29 unique items across pages of 10, 10 and 9 using the exact returned
+cursors `10:1:0` and `10:2:0`. The last response had
+`next_page_results: false` despite a nonempty `next_cursor`. A PM sub-agent's
+earlier incomplete listing repeated the first-page request without `cursor`;
+the gateway returned the next cursor correctly in those responses. This verifies
+the project list path for that data at that time, not every list action or
+behaviour when items change during pagination.
 
 ### Plane CE compatibility
 

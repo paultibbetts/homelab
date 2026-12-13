@@ -20,6 +20,7 @@ class ReconcileTest(unittest.TestCase):
                    item("plane", "Plane PM", "strata-gaming-pc"), item("food", "Food Assistant"), item("robin", "Robin", owner="other")]}
         records["robin"]["meta"] = {"toolIds": ["household"], "capabilities": {"web_search": True},
                                     "voice_avatar": {"file_id": "01234567-89ab-cdef-0123-456789abcdef"}}
+        records["plane"]["params"]["system"] = "Existing project conventions."
         records["robin"]["access_grants"] = [{"principal_type": "group", "principal_id": "family", "permission": "read"}]
         original_robin = json.loads(json.dumps(records["robin"]))
         writes = []
@@ -64,9 +65,12 @@ class ReconcileTest(unittest.TestCase):
                 self.assertEqual(len(writes), 6)
                 self.assertTrue(subagents["ENABLE_SUBAGENTS"])
                 self.assertEqual(records["plane"]["base_model_id"], "local-auto")
+                self.assertTrue(records["plane"]["params"]["system"].startswith("Existing project conventions."))
+                self.assertIn("next_page_results", records["plane"]["params"]["system"])
                 self.assertEqual(records["robin"], original_robin)
                 self.assertNotIn("robin", records["assistant"]["meta"]["subagents"]["model_ids"])
-                self.assertFalse(records["assistant"]["meta"]["builtinTools"]["web_search"])
+                self.assertTrue(records["assistant"]["meta"]["builtinTools"]["web_search"])
+                self.assertTrue(records["personal-researcher"]["meta"]["builtinTools"]["web_search"])
                 self.assertEqual(len(list((Path(temp) / "backups").iterdir())), 1)
                 result = subprocess.run(cmd + ["--apply"], check=True, capture_output=True, text=True)
                 self.assertIn("no changes", result.stdout)

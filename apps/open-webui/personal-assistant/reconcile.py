@@ -101,6 +101,21 @@ def main():
                 raise RuntimeError(f"Cannot update {entry['name']}")
             desired = model_form(current)
             desired["base_model_id"] = entry["desired_base"]
+            if entry.get("managed_guidance"):
+                desired["params"] = desired.get("params") or {}
+                prompt = desired["params"].get("system") or ""
+                start = "<!-- homelab-plane-pagination:start -->"
+                end = "<!-- homelab-plane-pagination:end -->"
+                if prompt.count(start) != prompt.count(end) or prompt.count(start) > 1:
+                    raise RuntimeError("Plane PM pagination guidance markers are invalid")
+                guidance = f"{start}\n{entry['managed_guidance']}\n{end}"
+                if start in prompt:
+                    left, rest = prompt.split(start, 1)
+                    _, right = rest.split(end, 1)
+                    prompt = left + guidance + right
+                else:
+                    prompt = prompt.rstrip() + "\n\n" + guidance
+                desired["params"]["system"] = prompt
             if desired != model_form(current):
                 actions.append(("update", desired))
     for spec in registry["specialists"]:
@@ -115,6 +130,10 @@ def main():
         desired["params"] = desired.get("params") or {}
         desired["meta"].update({MARKER: True, "description": spec["role"]})
         desired["meta"]["builtinTools"] = {**{key: False for key in BUILTIN_CATEGORIES}, "subagents": False}
+        if spec.get("builtin_web_search"):
+            desired["meta"]["builtinTools"]["web_search"] = True
+            desired["meta"]["capabilities"] = desired["meta"].get("capabilities") or {}
+            desired["meta"]["capabilities"].update({"builtin_tools": True, "web_search": True})
         desired["params"]["system"] = spec["prompt"]
         if not current or desired != model_form(current):
             actions.append(("update" if current else "create", desired))
@@ -135,6 +154,7 @@ def main():
     for category in BUILTIN_CATEGORIES:
         lead_form["meta"]["builtinTools"].setdefault(category, False)
     lead_form["meta"]["builtinTools"]["subagents"] = True
+    lead_form["meta"]["builtinTools"]["web_search"] = True
     # Built-in categories default on upstream; don't expose administrative,
     # executable or unattended action tools merely by enabling built-ins.
     for category in DISABLED_BUILTINS:
@@ -151,7 +171,7 @@ def main():
     if subagent_change:
         planned.append("update sub-agent settings")
     print("Plan:", ", ".join(planned) or "no changes")
-    print("Brain, Food Assistant and Robin are not modified. Only Plane PM's base is managed.")
+    print("Brain, Food Assistant and Robin are not modified. Plane PM's base and marked pagination guidance are managed.")
     if not args.apply:
         return
     args.backup_dir.mkdir(mode=0o700, parents=True, exist_ok=True)

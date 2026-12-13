@@ -2,18 +2,18 @@
 
 Open WebUI v0.14.0 stores models, grants and most sub-agent settings in its
 database. The live personal presets and sub-agent settings were reconciled
-through its API on 13 December 2026. Inference and end-to-end delegation remain
-untested. The GitOps change removing LiteLLM's old RK1 `assistant` alias must be
-synced before Open WebUI can display the new preset: while the base alias exists,
-Open WebUI prefers it over a preset with the same ID. Do not use the raw
-`assistant` entry as the personal assistant until its name and base are verified.
+through its API on 13 December 2026. After the old RK1 `assistant` alias was
+removed by GitOps sync, Open WebUI's model list showed Personal Assistant with
+the configured `strata-gaming-pc` base. Initial inference and delegation checks
+are recorded below; the full acceptance suite is not yet complete.
 
 `agents.json` is the personal registry and source for the specialist prompts,
 lead prompt and descriptions. The local `reconcile.py` uses the supported API,
 not direct database writes. It plans by default, backs up the entire writable
 model export and all model records with mode 0600 before applying, creates four
 private presets, updates the private owned `assistant`, and manages the Plane PM
-base and instance sub-agent settings. It does not alter Robin, Brain or Food
+base, a clearly marked pagination guidance block appended to its existing prompt,
+and instance sub-agent settings. It does not alter Robin, Brain or Food
 Assistant and never adds Robin as a delegation target. It aborts on name
 ambiguity, unexpected lead ownership,
 shared lead/managed models, or an unmanaged model occupying a managed ID. It
@@ -32,9 +32,9 @@ boundary and does not imply the agent has its standalone integrations.
 
 | Agent | Base | Intended capabilities | Current evidence / gap |
 | --- | --- | --- | --- |
-| Personal Assistant (`assistant`) | `strata-gaming-pc` | Conversation, direct search/notes/memory, delegate and synthesise | Configured but masked by the old LiteLLM base ID until GitOps sync |
+| Personal Assistant (`assistant`) | `strata-gaming-pc` | Conversation, direct search/notes/memory, delegate and synthesise | Direct short inference passed; built-in web search can be enabled per chat |
 | Brain | existing `local-auto` | General reasoning and independent second opinions | Existing preset untouched |
-| Researcher | `macbook-qwen` | Web search, fetch, evidence and citations | Web tools depend on parent feature and permissions |
+| Researcher | `macbook-qwen` | Web search, fetch, evidence and citations | Delegation launched; search requires the parent chat's Web Search toggle and the configured built-in categories |
 | Analyst | `macbook-qwen` | Attachments, knowledge, structured analysis | Pass attachments explicitly; no terminal or code execution provisioned |
 | Technical Architect | `local-auto` | Documentation, read-only infrastructure and repo analysis | No infrastructure write access is provisioned |
 | Code Reviewer | `macbook-qwen` | Read-only source and pull-request review | Gitea MCP exposes search, issue lists and PR lists only; no file or diff tool is currently allowed |
@@ -122,8 +122,24 @@ checks the plan, backup, repeat apply and preservation of all Robin settings
 and grants. The
 installed Open WebUI v0.14.0 `ModelForm` accepted a private specialist payload
 and preserved the registry marker in an isolated schema check. Neither test is
-an inference integration test. The live API returned no drift on a second plan;
-full end-to-end acceptance tests and MCP access remain unverified.
+an inference integration test. The live API returned no drift on a second plan.
+On 13 December, a short Open WebUI API request to `assistant` returned `4` with
+response model `strata-gaming-pc`; a request to `personal-researcher` returned
+`Hello!` with response model `macbook-qwen`. Direct non-streaming and streaming
+synthetic tool calls to the gaming-PC LiteLLM route produced tool calls. A user
+chat successfully dispatched `personal-researcher`, but that child failed after
+trying unavailable web tools and reaching the eight-iteration limit. Web Search
+was off in that chat and its model built-in categories were also disabled. The
+lead and Researcher categories were then enabled while Web Search remains an
+opt-in chat toggle. A later saved-chat research task completed without a child
+error and invoked `search_web` 13 times and `fetch_url` 13 times. Its report was
+delivered to the parent as an internal message, but exceeded the 12,000-character
+result limit and was truncated. Confirm the final parent synthesis separately.
+The eight-iteration limit counts model tool-call rounds, not individual searches
+or fetches; a round can contain multiple calls. Two
+synthetic API chats did not create a child, so direct API chat requests should
+not be assumed to reproduce the UI's delegation behaviour. Other acceptance
+tests and MCP access remain unverified.
 
 References: [Open WebUI v0.14.0 sub-agent source](https://github.com/open-webui/open-webui/blob/v0.14.0/backend/open_webui/utils/subagents.py),
 [model API source](https://github.com/open-webui/open-webui/blob/v0.14.0/backend/open_webui/routers/models.py),
