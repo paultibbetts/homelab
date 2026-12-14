@@ -1,7 +1,7 @@
 # Terminals trial
 
 This chart deploys the Open WebUI Terminals 0.5.2 orchestrator using its direct
-Kubernetes backend. It creates per-user Open Terminal 0.19.1-slim workspaces on
+Kubernetes backend. It creates Open Terminal 0.19.1-openshift workspaces on
 demand. Open WebUI continues to use its existing chart and configuration. The
 versioned [upstream README](https://github.com/open-webui/terminals/blob/v0.5.2/README.md)
 describes the Machines API and licensing; verify the license for your use.
@@ -66,6 +66,13 @@ intended to preserve files, while reset or deletion can destroy them. The
 orchestrator PVC is marked `Prune=false` and `helm.sh/resource-policy: keep`;
 workspace PVCs do not inherit those annotations. PVCs are not backups. Review
 Longhorn reclaim policy and backups before deletion or migration.
+
+The restricted workspace image starts as non-root. The configured `fsGroup`
+is intended to make the mounted home writable; verify startup, file writes and
+persistence on Longhorn. Existing workspace pods must be stopped and recreated
+to pick up changed image or pod security defaults. The image does not support
+automatic system-wide package installation; user-level installs and their
+persistence remain to be tested when network access is available.
 
 The LimitRange supplies default container requests of 250m CPU and 512Mi memory
 and limits of 2 CPU and 2Gi memory where not otherwise specified. The server

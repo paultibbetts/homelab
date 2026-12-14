@@ -54,6 +54,8 @@ spec:
               value: {{ .Values.storageSize | quote }}
             - name: MACHINES_KUBERNETES_RESTRICTED
               value: {{ .Values.restricted | quote }}
+            - name: MACHINES_KUBERNETES_POD_SECURITY_CONTEXT
+              value: {{ dict "fsGroup" .Values.workspaceFsGroup | toJson | quote }}
             # Machine (Open Terminal) workspace image.
             - name: MACHINES_IMAGE
               value: {{ .Values.machineImage | quote }}

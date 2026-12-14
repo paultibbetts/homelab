@@ -1,10 +1,11 @@
 # Machines API orchestrator (Terminals) image. Version-pinned, ARM64-compatible.
 image: ghcr.io/open-webui/terminals:0.5.2
 
-# Machine (Open Terminal) workspace image. Version-pinned slim, ARM64-compatible.
-# `latest` carries browser/desktop/CUDA payloads that are unsuitable for the ARM64 RK1
-# node; the slim Debian image is the practical ARM64 choice. See README for blockers.
-machineImage: ghcr.io/open-webui/open-terminal:0.19.1-slim
+# Restricted non-root workspace image; published for ARM64.
+machineImage: ghcr.io/open-webui/open-terminal:0.19.1-openshift
+
+# Give non-root workspaces group access to their mounted Longhorn home volumes.
+workspaceFsGroup: 1001
 
 # Existing Longhorn storage class for machine workspace PVCs (per-user).
 storageClass: longhorn
