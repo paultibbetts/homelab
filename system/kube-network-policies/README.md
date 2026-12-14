@@ -5,6 +5,9 @@ Flannel. It enforces existing Kubernetes NetworkPolicies cluster-wide. The
 temporary `argocd-allow-all` and `longhorn-system-allow-all` policies must be
 present before enabling it; they keep those namespaces permissive during the
 initial rollout. Keep them until their existing policies have been reviewed.
+The controller namespace allows privileged pods because the DaemonSet needs
+host networking, host paths and network-administration capabilities. Limit
+access to create workloads in this namespace.
 
 The chart uses v1.1.3 with `--fail-open=false`. The upstream v1.1.3 install
 manifest still references the older v1.1.2 image; the v1.1.3 image is published
