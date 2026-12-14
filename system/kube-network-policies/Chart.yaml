@@ -1,0 +1,4 @@
+apiVersion: v2
+name: kube-network-policies
+version: 0.1.0
+description: Fail-closed kube-network-policies controller DaemonSet

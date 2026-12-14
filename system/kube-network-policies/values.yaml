@@ -1,0 +1,26 @@
+# v1.1.3 includes fixes for existing connections and pod IP reuse. The upstream
+# v1.1.3 install manifest still references v1.1.2; the v1.1.3 image is published.
+image:
+  repository: registry.k8s.io/networking/kube-network-policies
+  tag: v1.1.3
+
+# The Argo CD and Longhorn staging policies must exist before enabling this.
+enabled: true
+
+# Disable NFQUEUE bypass while rules are installed. Graceful shutdown removes
+# the rules, so it does not guarantee continuous isolation.
+failOpen: false
+
+# NFQUEUE ID for packet interception.
+nfqueueId: 98
+
+# Verbosity level.
+verbosity: 2
+
+# Node selector constraint.
+nodeSelector:
+  kubernetes.io/os: linux
+
+# Host-path volumes for NRI plugin and netns.
+nriPluginPath: /var/run/nri
+netnsPath: /var/run/netns
