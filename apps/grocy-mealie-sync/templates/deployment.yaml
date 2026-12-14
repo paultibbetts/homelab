@@ -50,7 +50,7 @@ spec:
             - name: ENSURE_LOW_STOCK_ON_MEALIE_LIST
               value: "false"
             - name: SYNC_MEALIE_IN_POSSESSION
-              value: "true"
+              value: "false"
             - name: MEALIE_IN_POSSESSION_ONLY_ABOVE_MIN_STOCK
               value: "false"
             - name: SYNC_SUB_PRODUCTS

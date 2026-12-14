@@ -50,10 +50,6 @@ Set up the generic Grocy parent, `Cider vinegar`, as follows:
 - Map it to Mealie `Cider vinegar`.
 - Do not purchase or record direct stock against it.
 - Set its minimum stock to `0` initially.
-- Leave Grocy's **Own stock** enabled. Although the parent holds no direct
-  stock, grocy-mealie-sync v1.14.2 skips `In possession` updates for products
-  with Own stock disabled. With Own stock enabled, it reads Grocy's aggregated
-  stock, so its children count toward the mapped Mealie food.
 
 Set up `Osu cider vinegar — 500 ml` as a child of `Cider vinegar`:
 
@@ -73,9 +69,9 @@ The intended shopping workflow is:
 3. The mapped Grocy parent has minimum stock `0`, so
    `STOCK_ONLY_MIN_STOCK=true` prevents the sync from purchasing generic stock.
 4. Separately scan or purchase the actual branded Grocy child.
-5. Grocy records one Osu bottle as 500 ml, and the parent's aggregated stock
-   becomes positive.
-6. The sync marks Mealie `Cider vinegar` as `In possession`.
+5. Grocy records one Osu bottle as 500 ml. The sync does not update Mealie's
+   `In possession` flag from Grocy stock, since stock may already be allocated
+   to other meals.
 
 ## Environment-controlled settings
 
@@ -87,7 +83,7 @@ The deployment locks these settings with environment variables:
   and `ml`/`millilitre`) in the Mapping Wizard, then change
   `AUTO_CREATE_UNITS` to `false`.
 - Active low-stock enforcement on the Mealie list: disabled.
-- Mealie `In possession` sync: enabled for any positive aggregated stock.
+- Mealie `In possession` sync from Grocy stock: disabled.
 - Sub-product-to-parent shopping-list sync: disabled.
 - Parent-own-stock low-stock tracking: disabled.
 - Checked-item cleanup: disabled.
