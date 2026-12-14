@@ -1,0 +1,90 @@
+{{- if .Values.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: terminals
+  labels:
+    app.kubernetes.io/name: terminals
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: terminals
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: terminals
+    spec:
+      serviceAccountName: terminals
+      containers:
+        - name: terminals
+          image: {{ .Values.image | quote }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            # Backend selection: direct Kubernetes (Open Terminal as Pods).
+            - name: MACHINES_BACKEND
+              value: kubernetes
+            # SQLite database via the async driver; data dir defaults to /app/data.
+            - name: MACHINES_DATABASE_URL
+              value: sqlite+aiosqlite:////app/data/terminals.db
+            - name: MACHINES_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: terminals-api-key
+                  key: api-key
+            # Idle reaper: tear down terminals after N minutes of inactivity.
+            - name: MACHINES_IDLE_TIMEOUT_MINUTES
+              value: {{ .Values.idleTimeoutMinutes | quote }}
+            # Template hard caps enforced at provisioning time.
+            - name: MACHINES_MAX_CPU
+              value: {{ .Values.cpuLimit | quote }}
+            - name: MACHINES_MAX_MEMORY
+              value: {{ .Values.memoryLimit | quote }}
+            - name: MACHINES_MAX_STORAGE
+              value: {{ .Values.storageSize | quote }}
+            - name: MACHINES_KUBERNETES_RESTRICTED
+              value: {{ .Values.restricted | quote }}
+            # Machine (Open Terminal) workspace image.
+            - name: MACHINES_IMAGE
+              value: {{ .Values.machineImage | quote }}
+            - name: MACHINES_ALLOWED_IMAGES
+              value: {{ .Values.machineImage | quote }}
+            # Kubernetes backend settings.
+            - name: MACHINES_KUBERNETES_NAMESPACE
+              value: terminals
+            - name: MACHINES_KUBERNETES_STORAGE_CLASS
+              value: {{ .Values.storageClass | quote }}
+            - name: MACHINES_KUBERNETES_STORAGE_SIZE
+              value: {{ .Values.storageSize | quote }}
+            - name: MACHINES_KUBERNETES_STORAGE_MODE
+              value: per-user
+            - name: MACHINES_KUBERNETES_SERVICE_TYPE
+              value: ClusterIP
+          resources:
+            {{- toYaml .Values.orchestratorResources | nindent 12 }}
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: terminals-data
+{{- end }}

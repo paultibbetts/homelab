@@ -1,0 +1,79 @@
+# Terminals trial
+
+This chart deploys the Open WebUI Terminals 0.5.2 orchestrator using its direct
+Kubernetes backend. It creates per-user Open Terminal 0.19.1-slim workspaces on
+demand. Open WebUI continues to use its existing chart and configuration. The
+versioned [upstream README](https://github.com/open-webui/terminals/blob/v0.5.2/README.md)
+describes the Machines API and licensing; verify the license for your use.
+
+The controller and Argo CD/Longhorn staging policies are managed separately; see
+[network policy controller](../../system/kube-network-policies/README.md). The
+first workspace is intended to have no outbound internet or homelab access.
+The orchestrator can reach the Kubernetes API, CoreDNS and workspace services;
+Open WebUI can reach the orchestrator. These rules are tailored to this cluster's
+current API endpoints and DNS service; update them if those addresses change.
+
+## Before and after sync
+
+1. Confirm the network policy controller is running on all nodes and that the
+   Argo CD and Longhorn staging policies remain in place. A disposable egress
+   denial test was successful, but repeat it when controller behavior changes.
+2. Commit and merge this chart through the normal GitOps workflow. Argo CD creates
+   the `terminals` namespace. The orchestrator waits for its API key Secret.
+3. Fill the ignored `apps/terminals/secret.shh.yaml` placeholder with a unique
+   API key and apply it manually after the namespace exists. Never commit or
+   share the key. Then check the orchestrator rollout and `/health` endpoint.
+4. In Open WebUI's administrator integration settings, add a Machines connection
+   to `http://terminals.terminals.svc.cluster.local:3000`, with Bearer auth using
+   that key. Existing Open WebUI settings are persisted in its database.
+5. Create a machine template with `scope: user`, `storage_mode: per-user`, and
+   no extra mounts, privileged settings, environment credentials or host network.
+   Only grant connection/template write access to trusted users. Confirm the
+   generated workspace has no service-account token or host access before use.
+6. Test a local command, confirm workspace and orchestrator persistence across
+   restarts, and test denied egress to the internet, LAN, API server and another
+   workspace. Check logs and Argo CD/Longhorn health. These checks have not yet
+   been performed for this deployment.
+
+## Security and storage
+
+The namespace has a default-deny NetworkPolicy and a `default` ServiceAccount
+with token automount disabled. The orchestrator uses a separate ServiceAccount
+with Kubernetes API permissions in this namespace; it must be trusted to create
+pods and read the per-workspace Secrets. The API key grants access to the
+Machines service and must be kept private.
+
+Templates can override pod settings, including ServiceAccount, host networking
+and mounts. The default ServiceAccount and restricted defaults are not an
+admission boundary against a template author. Give template and connection write
+access only to trusted users; do not attach production credentials. Verify
+that Argo CD applies the default ServiceAccount before creating workspaces.
+
+Network isolation is not continuous across every controller lifecycle event:
+v1.1.3 attempts to remove its firewall rules during graceful shutdown. Stop
+workspaces during controller maintenance, confirm readiness and retest denial
+before use. NRI was unavailable on the Talos nodes at the last check, so the
+controller cannot use its NRI-based early pod tracking. Runtime behavior and
+startup timing are not yet verified.
+
+The orchestrator database uses `terminals-data` on Longhorn. Workspace PVCs are
+created by the backend and are separate from that claim; stopping a machine is
+intended to preserve files, while reset or deletion can destroy them. The
+orchestrator PVC is marked `Prune=false` and `helm.sh/resource-policy: keep`;
+workspace PVCs do not inherit those annotations. PVCs are not backups. Review
+Longhorn reclaim policy and backups before deletion or migration.
+
+The LimitRange supplies default container requests of 250m CPU and 512Mi memory
+and limits of 2 CPU and 2Gi memory where not otherwise specified. The server
+also configures machine CPU, memory and storage caps, a 10Gi default workspace,
+30-minute idle shutdown, and an allowed image. Template changes can alter pod
+settings; verify the actual generated pod, quotas and available node capacity.
+
+## Rollback
+
+Disable the Open WebUI connection and prevent new workspace starts; stop running
+workspaces while the orchestrator is available. Preserve the API key and PVCs
+until their data is no longer needed. Revert the chart through GitOps. Keep the
+controller and staging policies in place unless deliberately rolling them back
+following the controller README. Never remove policies while workspaces are
+running and assume they remain isolated.
