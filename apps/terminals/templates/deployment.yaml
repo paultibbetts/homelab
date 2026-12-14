@@ -18,6 +18,9 @@ spec:
         app.kubernetes.io/name: terminals
     spec:
       serviceAccountName: terminals
+      # Avoid Kubernetes injecting a TERMINALS_PORT URL that conflicts with
+      # the application's older numeric environment-variable alias.
+      enableServiceLinks: false
       containers:
         - name: terminals
           image: {{ .Values.image | quote }}
@@ -26,6 +29,8 @@ spec:
             - name: http
               containerPort: 3000
           env:
+            - name: MACHINES_PORT
+              value: "3000"
             # Backend selection: direct Kubernetes (Open Terminal as Pods).
             - name: MACHINES_BACKEND
               value: kubernetes
