@@ -27,6 +27,12 @@ spec:
             - name: http
               containerPort: 8080
           env:
+            # Seeds the persisted Machines connection when no saved value exists.
+            - name: MACHINE_CONNECTIONS
+              valueFrom:
+                secretKeyRef:
+                  name: open-webui-machines
+                  key: connections
             {{- if .Values.subagents.enabled }}
             # These seed Open WebUI's persistent settings; inspect saved values too.
             - name: ENABLE_SUBAGENTS

@@ -23,9 +23,13 @@ current API endpoints and DNS service; update them if those addresses change.
 3. Fill the ignored `apps/terminals/secret.shh.yaml` placeholder with a unique
    API key and apply it manually after the namespace exists. Never commit or
    share the key. Then check the orchestrator rollout and `/health` endpoint.
-4. In Open WebUI's administrator integration settings, add a Machines connection
-   to `http://terminals.terminals.svc.cluster.local:3000`, with Bearer auth using
-   that key. Existing Open WebUI settings are persisted in its database.
+4. In the ignored `apps/open-webui/machines-secret.shh.yaml` placeholder, replace
+   the API key placeholder with the same key. Apply it in the `open-webui`
+   namespace before syncing the Open WebUI chart; otherwise its replacement pod
+   cannot start. The chart uses the Secret to seed its Machines connection to
+   `http://terminals.terminals.svc.cluster.local:3000`. Existing saved settings
+   can take precedence; verify the connection in administrator integration
+   settings. Removing the environment variable does not remove a saved connection.
 5. Create a machine template with `scope: user`, `storage_mode: per-user`, and
    no extra mounts, privileged settings, environment credentials or host network.
    Only grant connection/template write access to trusted users. Confirm the
