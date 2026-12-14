@@ -33,6 +33,14 @@ manual kubectl operations and service-specific deployment commands can change
 live state. Read scripts before use and obtain explicit authorization for live
 operations.
 
+When introducing or upgrading CRDs, check how the particular chart and Argo CD
+handle their installation, upgrades and ordering. The
+[Traefik CRD procedure](../../system/traefik/README.md) and its
+[update script](../../hack/update-traefik-crds.sh) show one existing approach,
+not a universal pattern. The script updates Helm repository information,
+downloads CRDs and rewrites a tracked manifest; read it and review the result
+before use.
+
 ## Validation choices
 
 - Read the affected workload README for its own checks and prerequisites.
