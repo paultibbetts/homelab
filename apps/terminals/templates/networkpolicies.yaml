@@ -59,8 +59,8 @@ spec:
         - port: 8000
     - to:
         # Kubernetes API service before service-address translation.
-        ipBlock:
-          cidr: 10.96.0.1/32
+        - ipBlock:
+            cidr: 10.96.0.1/32
       ports:
         - port: 443
     - to:
