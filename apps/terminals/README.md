@@ -7,7 +7,7 @@ versioned [upstream README](https://github.com/open-webui/terminals/blob/v0.5.2/
 describes the Machines API and licensing; verify the license for your use.
 
 The controller and Argo CD/Longhorn staging policies are managed separately; see
-[network policy controller](../../system/kube-network-policies/README.md). The
+[network policy controller](../../system/kube-network-policies/README.md).
 The optional `gitea` network profile allows workspaces DNS and HTTPS to the
 shared Caddy ingress at `10.1.21.9`, including Gitea and other sites on that
 ingress. Workspaces without a profile have no outbound internet or homelab
@@ -43,10 +43,16 @@ current API endpoints and DNS service; update them if those addresses change.
    its pod has the `homelab.paultibbetts.uk/network-profile=gitea` label.
    Verify DNS resolution and an HTTPS clone from Gitea, then test denied egress
    to the internet, other LAN hosts, the API server and another workspace. Check
-   logs and Argo CD/Longhorn health. The profile and these checks have not yet
-   been verified live. Other trusted template authors can select the same
-   profile for their machines. Profiles label pods; NetworkPolicies enforce the
-   access, so verify the controller is enforcing them.
+   logs and Argo CD/Longhorn health. Other trusted template authors can select
+   the same profile for their machines. Profiles label pods; NetworkPolicies
+   enforce the access, so verify the controller is enforcing them.
+
+On 15 December 2026, Trial started with the `gitea` profile label, resolved
+Gitea and reached its HTTPS API. A read-only Git reference lookup succeeded,
+and the user reported an HTTPS clone of the public homelab repository. Attempts
+from Trial to reach `1.1.1.1:443` and the Kubernetes API service timed out.
+Other LAN destinations, other workspaces, private-repository credentials and
+persistence across restarts were not verified by those checks.
 
 ## Security and storage
 
