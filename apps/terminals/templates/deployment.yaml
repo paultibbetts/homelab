@@ -34,6 +34,9 @@ spec:
             # Backend selection: direct Kubernetes (Open Terminal as Pods).
             - name: MACHINES_BACKEND
               value: kubernetes
+            # Profiles label workspace pods; NetworkPolicies enforce their access.
+            - name: MACHINES_NETWORK_PROFILES
+              value: '{"gitea":{"kubernetes_labels":{"homelab.paultibbetts.uk/network-profile":"gitea"}}}'
             # SQLite database via the async driver; data dir defaults to /app/data.
             - name: MACHINES_DATABASE_URL
               value: sqlite+aiosqlite:////app/data/terminals.db

@@ -101,7 +101,7 @@ metadata:
   name: terminals-workspace-internal-allow
   namespace: terminals
 spec:
-  # Workspaces accept orchestrator traffic; their egress remains denied.
+  # Workspaces accept orchestrator traffic; egress is controlled separately.
   policyTypes:
     - Ingress
   podSelector:
@@ -115,3 +115,40 @@ spec:
               app.kubernetes.io/name: terminals
       ports:
         - port: 8000
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: terminals-gitea-egress
+  namespace: terminals
+spec:
+  # The gitea network profile labels each workspace that selects it.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/managed-by: terminals
+      app.kubernetes.io/part-of: open-terminal
+      homelab.paultibbetts.uk/network-profile: gitea
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+        - ipBlock:
+            cidr: 10.96.0.10/32
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 10.1.21.9/32
+      ports:
+        - port: 443
+          protocol: TCP

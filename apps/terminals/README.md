@@ -8,7 +8,10 @@ describes the Machines API and licensing; verify the license for your use.
 
 The controller and Argo CD/Longhorn staging policies are managed separately; see
 [network policy controller](../../system/kube-network-policies/README.md). The
-first workspace is intended to have no outbound internet or homelab access.
+The optional `gitea` network profile allows workspaces DNS and HTTPS to the
+shared Caddy ingress at `10.1.21.9`, including Gitea and other sites on that
+ingress. Workspaces without a profile have no outbound internet or homelab
+access by default.
 The orchestrator can reach the Kubernetes API, CoreDNS and workspace services;
 Open WebUI can reach the orchestrator. These rules are tailored to this cluster's
 current API endpoints and DNS service; update them if those addresses change.
@@ -34,10 +37,16 @@ current API endpoints and DNS service; update them if those addresses change.
    no extra mounts, privileged settings, environment credentials or host network.
    Only grant connection/template write access to trusted users. Confirm the
    generated workspace has no service-account token or host access before use.
-6. Test a local command, confirm workspace and orchestrator persistence across
-   restarts, and test denied egress to the internet, LAN, API server and another
-   workspace. Check logs and Argo CD/Longhorn health. These checks have not yet
-   been performed for this deployment.
+6. After the orchestrator rollout, edit Trial's machine template in Open WebUI
+   and select the `gitea` network profile. Start or restart the workspace to
+   apply the profile; restart preserves files, unlike reset or deletion. Confirm
+   its pod has the `homelab.paultibbetts.uk/network-profile=gitea` label.
+   Verify DNS resolution and an HTTPS clone from Gitea, then test denied egress
+   to the internet, other LAN hosts, the API server and another workspace. Check
+   logs and Argo CD/Longhorn health. The profile and these checks have not yet
+   been verified live. Other trusted template authors can select the same
+   profile for their machines. Profiles label pods; NetworkPolicies enforce the
+   access, so verify the controller is enforcing them.
 
 ## Security and storage
 
