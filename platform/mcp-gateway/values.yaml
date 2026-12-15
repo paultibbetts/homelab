@@ -7,7 +7,7 @@ gitea:
   baseUrl: https://gitea.cloud.paultibbetts.uk
 
 plane:
-  image: makeplane/plane-mcp-server:v0.3.7@sha256:0c9449c55cdc42c1d9808407d588daec87ee19b4e1a833dc3efddc0dbec4c309
+  image: makeplane/plane-mcp-server:v4.2.0@sha256:cd5b6f4e95bb6df06026fde0947aad12139b6c8144c158122a06a0455159d2d0
   baseUrl: http://plane-api.plane.svc.cluster.local:8000
 
 agentgateway-standalone:
