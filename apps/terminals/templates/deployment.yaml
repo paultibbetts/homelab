@@ -36,7 +36,7 @@ spec:
               value: kubernetes
             # Profiles label workspace pods; NetworkPolicies enforce their access.
             - name: MACHINES_NETWORK_PROFILES
-              value: '{"gitea":{"kubernetes_labels":{"homelab.paultibbetts.uk/network-profile":"gitea"}}}'
+              value: '{"gitea":{"kubernetes_labels":{"homelab.paultibbetts.uk/network-profile":"gitea"}},"agent":{"kubernetes_labels":{"homelab.paultibbetts.uk/network-profile":"gitea","homelab.paultibbetts.uk/litellm":"allowed"}}}'
             # SQLite database via the async driver; data dir defaults to /app/data.
             - name: MACHINES_DATABASE_URL
               value: sqlite+aiosqlite:////app/data/terminals.db

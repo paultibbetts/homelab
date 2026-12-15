@@ -1,0 +1,44 @@
+name: Build Open Terminal image
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - apps/terminals/image/**
+      - .gitea/workflows/open-terminal-image.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    env:
+      REGISTRY: gitea.cloud.paultibbetts.uk
+      IMAGE: gitea.cloud.paultibbetts.uk/paul/open-terminal
+    steps:
+      - name: Check out source
+        uses: https://gitea.cloud.paultibbetts.uk/actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: https://gitea.cloud.paultibbetts.uk/docker/setup-buildx-action@v3
+
+      - name: Log in to Gitea container registry
+        uses: https://gitea.cloud.paultibbetts.uk/docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: paul
+          password: ${{ secrets.PACKAGE_TOKEN }}
+
+      - name: Build and push ARM64 image
+        uses: https://gitea.cloud.paultibbetts.uk/docker/build-push-action@v6
+        with:
+          context: apps/terminals/image
+          platforms: linux/arm64
+          pull: true
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:sha-${{ gitea.sha }}

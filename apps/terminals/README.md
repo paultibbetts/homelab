@@ -11,7 +11,9 @@ The controller and Argo CD/Longhorn staging policies are managed separately; see
 The optional `gitea` network profile allows workspaces DNS and HTTPS to the
 shared Caddy ingress at `10.1.21.9`, including Gitea and other sites on that
 ingress. Workspaces without a profile have no outbound internet or homelab
-access by default.
+access by default. The `agent` profile adds access to the in-cluster
+LiteLLM service on TCP port 4000. The service IP is included in the policy;
+update it if the service is recreated with a different address.
 The orchestrator can reach the Kubernetes API, CoreDNS and workspace services;
 Open WebUI can reach the orchestrator. These rules are tailored to this cluster's
 current API endpoints and DNS service; update them if those addresses change.
@@ -54,6 +56,15 @@ from Trial to reach `1.1.1.1:443` and the Kubernetes API service timed out.
 Other LAN destinations, other workspaces, private-repository credentials and
 persistence across restarts were not verified by those checks.
 
+To use OpenCode with LiteLLM, select `agent` in the machine template
+and restart the workspace after the orchestrator rollout. This profile retains
+Gitea access and adds LiteLLM; the existing `gitea` profile remains unchanged.
+Check the new pod labels and test the LiteLLM service without credentials first;
+its authenticated `/v1/models` endpoint should return HTTP 401. Configure OpenCode
+and a suitably scoped LiteLLM credential separately in the workspace. The
+in-cluster endpoint uses HTTP, so credentials and requests travel without TLS
+within the cluster. This profile has not yet been verified live.
+
 ## Security and storage
 
 The namespace has a default-deny NetworkPolicy and a `default` ServiceAccount
@@ -88,6 +99,26 @@ persistence on Longhorn. Existing workspace pods must be stopped and recreated
 to pick up changed image or pod security defaults. The image does not support
 automatic system-wide package installation; user-level installs and their
 persistence remain to be tested when network access is available.
+
+## Custom workspace image
+
+The [image Dockerfile](image/Dockerfile) extends the restricted Open Terminal
+image with Codex, OpenCode, DNS tools and ping. The
+[Gitea Actions workflow](../../.gitea/workflows/open-terminal-image.yaml) builds
+an ARM64 image and pushes `gitea.cloud.paultibbetts.uk/paul/open-terminal` with
+a `sha-<commit>` tag when the image or workflow changes on `main`, or when
+manually dispatched. It follows the existing runner's Buildx and `PACKAGE_TOKEN`
+pattern; make that registry-push secret available to this repository. The
+workflow does not update the deployed image.
+
+After a successful build, inspect the image digest and test the image under the
+restricted workspace settings before updating `machineImage` in values through
+GitOps. The allowed-image setting follows that value. Check whether the image
+is publicly pullable or requires registry credentials on the workspace pod.
+Changing the image requires a workspace restart; preserve its PVC and do not use
+reset or deletion. The image and workflow have not yet been verified on the
+Gitea runner. Model provider configuration and credentials are separate from
+the image, as are the network policies needed to reach LiteLLM and OpenAI.
 
 The LimitRange supplies default container requests of 250m CPU and 512Mi memory
 and limits of 2 CPU and 2Gi memory where not otherwise specified. The server
