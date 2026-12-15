@@ -82,14 +82,14 @@ agentgateway-standalone:
                   user: openwebui
           mcpAuthorization:
             rules:
-              - 'mcp.tool.target == "mealie" && mcp.tool.name in ["search_recipes", "get_recipe"]'
+              - 'mcp.tool.target == "mealie" && mcp.tool.name in ["search_recipes", "list_recipes", "get_recipe", "list_recipe_organizers", "parse_ingredients", "list_meal_plans", "get_meal_plan_for_date", "list_shopping_lists", "get_shopping_list"]'
           mcpGuardrails:
             processors:
               - kind: expression
                 methods:
                   tools/call: request
                 condition: >-
-                  mcp.params.name == 'search_recipes' &&
+                  mcp.params.name in ['search_recipes', 'list_recipes'] &&
                   (!has(mcp.params.arguments.per_page) || mcp.params.arguments.per_page > 10)
                 reject: "Set per_page to 1 through 10."
         backends:

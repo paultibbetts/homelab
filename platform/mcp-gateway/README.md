@@ -12,11 +12,18 @@ a default wildcard certificate. Verify the new host, certificate and private
 reachability after deployment. No admin or metrics port is exposed by a Service
 or IngressRoute.
 
-The gateway exposes `mealie_search_recipes` and `mealie_get_recipe`. Search
-calls must explicitly set `per_page` to 1 through 10. To obtain a recipe count,
-call search with `per_page: 1` and read the `total` field; this returns at most
-one recipe summary. The adapter is read-only and the gateway independently
-enforces the tool allowlist. `get_recipe` is one recipe, but individual recipe
+The gateway exposes all nine of the adapter's read tools:
+`mealie_search_recipes`, `mealie_list_recipes`, `mealie_get_recipe`,
+`mealie_list_recipe_organizers`, `mealie_parse_ingredients`,
+`mealie_list_meal_plans`, `mealie_get_meal_plan_for_date`,
+`mealie_list_shopping_lists` and `mealie_get_shopping_list`. Search and
+list calls must explicitly set `per_page` to 1 through 10. To obtain a recipe
+count, call search with `per_page: 1` and read the `total` field; this returns
+at most one recipe summary. `list_meal_plans` defaults to the next 7 days when
+no date range is given, and the adapter itself rejects ranges longer than
+about three months; `get_meal_plan_for_date` defaults to today. `parse_ingredients`
+is capped at 100 lines by the tool schema and changes nothing in Mealie. The
+adapter is read-only and the gateway independently enforces the tool allowlist. `get_recipe` is one recipe, but individual recipe
 text has no proven byte limit. Do not assume every response fits the context.
 
 The gateway enforces a per-instance request rate of up to 60 requests per
@@ -57,8 +64,9 @@ connection using the internal URL and Bearer authentication with `client-key`.
 Existing connection settings are stored in the Open WebUI database; Helm
 defaults do not overwrite them. Disable the direct Mealie OpenAPI tool for the
 test assistant, retaining the connection for rollback. Confirm the gateway
-connection and test recipe search and count in text, then test Realtime voice
-delegation. Do not enable this for other assistants until those tests pass.
+connection and test recipe search and count, a meal plan query and a shopping
+list read in text, then test Realtime voice delegation. Do not enable this for
+other assistants until those tests pass.
 
 For Codex, configure an HTTP MCP server using the private HTTPS URL and its
 own gateway credential after a separate credential has been added to the chart;
