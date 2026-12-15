@@ -1,8 +1,9 @@
 # Terminals trial
 
 This chart deploys the Open WebUI Terminals 0.5.2 orchestrator using its direct
-Kubernetes backend. It creates Open Terminal 0.19.1-openshift workspaces on
-demand. Open WebUI continues to use its existing chart and configuration. The
+Kubernetes backend. It creates workspaces from the custom restricted Open
+Terminal image in [values](values.yaml). Open WebUI continues to use its existing
+chart and configuration. The
 versioned [upstream README](https://github.com/open-webui/terminals/blob/v0.5.2/README.md)
 describes the Machines API and licensing; verify the license for your use.
 
@@ -63,7 +64,9 @@ Check the new pod labels and test the LiteLLM service without credentials first;
 its authenticated `/v1/models` endpoint should return HTTP 401. Configure OpenCode
 and a suitably scoped LiteLLM credential separately in the workspace. The
 in-cluster endpoint uses HTTP, so credentials and requests travel without TLS
-within the cluster. This profile has not yet been verified live.
+within the cluster. On 15 December 2026, Trial with the `agent` profile reached
+LiteLLM's `/v1/models` endpoint (HTTP 401 without a credential) and Gitea's API
+(HTTP 200). Authenticated inference has not yet been verified.
 
 ## Security and storage
 
@@ -116,8 +119,9 @@ restricted workspace settings before updating `machineImage` in values through
 GitOps. The allowed-image setting follows that value. Check whether the image
 is publicly pullable or requires registry credentials on the workspace pod.
 Changing the image requires a workspace restart; preserve its PVC and do not use
-reset or deletion. The image and workflow have not yet been verified on the
-Gitea runner. Model provider configuration and credentials are separate from
+reset or deletion. The first ARM64 image was published by Gitea Actions and its
+digest verified in the registry; its startup on the cluster remains to be tested.
+Model provider configuration and credentials are separate from
 the image, as are the network policies needed to reach LiteLLM and OpenAI.
 
 The LimitRange supplies default container requests of 250m CPU and 512Mi memory

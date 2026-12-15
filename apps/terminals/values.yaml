@@ -1,8 +1,8 @@
 # Machines API orchestrator (Terminals) image. Version-pinned, ARM64-compatible.
 image: ghcr.io/open-webui/terminals:0.5.2
 
-# Restricted non-root workspace image; published for ARM64.
-machineImage: ghcr.io/open-webui/open-terminal:0.19.1-openshift
+# Custom restricted ARM64 workspace image, pinned to the published build.
+machineImage: gitea.cloud.paultibbetts.uk/paul/open-terminal:sha-10c317353602992c84214b2647d5d3a4eda7ce78@sha256:3296eb1fbfc142c4e56797afbab79d5b5be398dc761c84a1f775ae4e80133dee
 
 # Give non-root workspaces group access to their mounted Longhorn home volumes.
 workspaceFsGroup: 1001
