@@ -2,52 +2,53 @@
 
 ## Grocy read-only trial
 
-The household endpoint also federates the Grocy MCP server. It uses the
-[Home Assistant fork](https://github.com/warinthestars/HA-grocy-mcp) of
-[attmous/grocy-mcp](https://github.com/attmous/grocy-mcp), version 0.5.3
-pinned to its ARM64 image. The container runs the standalone `grocy-mcp`
-command, without its Home Assistant entry point. Upstream describes the
-project as alpha and requires Grocy 4.4.1 or newer; the deployed Grocy
-version has not been checked. Grocy's chart currently uses an unpinned image.
+The household endpoint federates [Private Grocy MCP](https://github.com/HappyCynic/pv-grocy)
+0.2.1, pinned to its Linux ARM64 image. The adapter requires Grocy 4.4.1 or
+newer; verify the running version because the Grocy chart uses an unpinned image.
 
-The household gateway allowlists ten Grocy tools: stock overview, expiring
-stock, product details, name/barcode search and barcode lookup, shopping list
-view, catalog list, and product matching, stock intake and shopping
-reconciliation previews. The gateway blocks all other Grocy tools, including
-stock and shopping mutations, entity administration, deletion and printing.
-These restrictions apply to requests through Agentgateway. The server itself
-has no read-only switch and holds a Grocy key; direct access to the adapter
-could bypass the allowlist. A NetworkPolicy permits gateway pod ingress only,
-but its enforcement has not been tested here and can be interrupted as noted
-in the [controller documentation](../../system/kube-network-policies/README.md).
-Use a dedicated least-privilege Grocy account where possible.
+The adapter is explicitly configured with `PV_GROCY_WRITE=disabled`: it does
+not register write tools and its read client blocks print endpoints. The
+gateway independently allowlists all 32 tools registered in read-only mode,
+including household, file download and generic entity reads. The generic tools
+cannot access Grocy API keys, sessions or the permission hierarchy. Assistants
+with household access can read other exposed household information, files and
+stock notes; the shared gateway key is not a per-agent authorization boundary.
+The gateway authenticates to the adapter using the existing `upstream-token`,
+also used for Mealie. An init container writes its SHA-256 hash and the Grocy
+URL to an ephemeral config file; no new Secret key or manual hash is needed.
+The adapter receives the existing `grocy-api-key`. A NetworkPolicy permits
+gateway pod ingress only; see the [controller documentation](../../system/kube-network-policies/README.md)
+for enforcement limitations. Use a dedicated least-privilege Grocy account
+where possible.
 
-Matching previews try barcode, normalized exact name, then substring; multiple
-matches are ambiguous. They do not resolve parent-child product relationships
-or perform quantity conversions. Catalog metadata includes units, conversions
-and price views; test their interpretation and parent/child stock aggregation
-against actual data before relying on results. Preview and apply are separate
-tools upstream, but confirmation is not enforced by the server; apply is not
-enabled here. Some responses are unbounded and can consume significant context.
+Use `grocy_stock_due` for products needing attention and their next due dates;
+`grocy_stock_entries` accepts a product name or ID and returns dated batches.
+It also supports date and location filters and paging. Pages default to 50,
+with a maximum of 200 and a `next_offset` for subsequent pages; the server
+fetches matching entries before slicing the response. `stock_due` is not paged,
+and responses and individual text fields have no general byte bound. Product
+names may be ambiguous; use `grocy_stock_search` and explicit IDs, particularly
+for parent and child products. Verify aggregation and unit conversions against
+real data. The upstream preview tools do not apply stock or shopping changes.
 
-The pinned image was tested locally without network access and with dummy
-credentials, a read-only root filesystem and a non-root user. It registered 89
-tools; the ten selected tool definitions total 6,837 serialized JSON bytes
-(not tokens). This is not a measurement of gateway discovery or live response
-sizes. TCP probes only check the listening port. Gateway authorization, network
-policy, Grocy permissions and actual inventory reads still need live testing.
+The adapter exposes `/healthz` for readiness and liveness; the default probe
+checks the process, not Grocy connectivity. The pinned images and rendered
+household route were tested together locally with a synthetic Grocy API:
+discovery returned 32 Grocy and nine Mealie tools, `stock_due` and
+`stock_entries` returned fixture dates, and the gateway rejected a stock write.
+The 32 Grocy tool definitions were 33,611 serialized JSON bytes in that test,
+excluding Mealie and client formatting; bytes are not tokens. Live behavior,
+real response sizes and the installed Grocy version still need verification.
 
-Fill in `grocy-api-key` in the existing `platform/mcp-gateway/secret.shh.yaml`
-with the Grocy API key; never commit it or paste the key into chat. Reapply
-the existing Secret before syncing the chart, preserving its other keys. The
-Grocy adapter cannot start until that key exists. Use the normal commit, merge
-and Argo CD workflow. After sync, check both rollouts,
-refresh the household connection if necessary, test a read-only Grocy stock
-search and product details through `/household/mcp`, and retest Mealie. Test
-that a Grocy mutation tool is unavailable through the gateway without invoking
-it against production. Confirm network policy enforcement before treating it
-as isolation. Do not log tool arguments or inventory responses. Back up Grocy
-before the trial according to your existing backup procedure.
+Keep `grocy-api-key` and `upstream-token` in the existing manually managed
+`platform/mcp-gateway/secret.shh.yaml`; never commit it or paste credentials
+into chat. No Secret change is needed when both existing keys are present.
+After normal commit, merge and Argo CD sync, check both rollouts and refresh or
+reconnect the household connection in Open WebUI: Grocy tool names have changed.
+Test dated stock entries, product details, due dates and Mealie through the
+gateway. Confirm that write tools are absent from discovery and verify policy
+enforcement before relying on network isolation. Do not log inventory results.
+Rollout may briefly omit Grocy tools while the new adapter starts.
 
 To roll back, revert the Grocy workload, target and allowlist through GitOps.
 The manually created Secret is shared with the other integrations and is not

@@ -14,21 +14,58 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
-      containers:
-        - name: grocy-mcp
+      initContainers:
+        - name: configure
           image: {{ .Values.grocy.image | quote }}
-          command: ["grocy-mcp"]
-          args: ["--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8000", "--path", "/mcp"]
+          command: ["python", "-c"]
+          args:
+            - >-
+              import hashlib, json, os, pathlib;
+              config = {"grocy": {"url": os.environ["GROCY_URL"]},
+              "tokens": [{"label": "agentgateway", "access": "read",
+              "sha256": hashlib.sha256(os.environ["MCP_UPSTREAM_TOKEN"].encode()).hexdigest()}]};
+              pathlib.Path("/tmp/pv-grocy.json").write_text(json.dumps(config))
           env:
             - name: GROCY_URL
               value: {{ .Values.grocy.baseUrl | quote }}
-            - name: GROCY_API_KEY
+            - name: MCP_UPSTREAM_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: mcp-gateway-secrets
+                  key: upstream-token
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: grocy-mcp
+          image: {{ .Values.grocy.image | quote }}
+          env:
+            - name: PV_GROCY_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: mcp-gateway-secrets
                   key: grocy-api-key
-            - name: HOME
-              value: /tmp
+            - name: PV_GROCY_CONFIG
+              value: /tmp/pv-grocy.json
+            - name: PV_GROCY_PORT
+              value: "8000"
+            - name: PV_GROCY_WRITE
+              value: disabled
           ports:
             - name: http
               containerPort: 8000
@@ -51,10 +88,12 @@ spec:
             - name: tmp
               mountPath: /tmp
           readinessProbe:
-            tcpSocket:
+            httpGet:
+              path: /healthz
               port: http
           livenessProbe:
-            tcpSocket:
+            httpGet:
+              path: /healthz
               port: http
       volumes:
         - name: tmp

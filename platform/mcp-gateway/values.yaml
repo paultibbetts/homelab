@@ -3,7 +3,7 @@ mealie:
   baseUrl: https://mealie.cloud.paultibbetts.uk
 
 grocy:
-  image: ghcr.io/warinthestars/grocy-mcp-addon:0.5.3@sha256:f5f2d3bdba150b1f328a2fc567202bf4125d4db13c19593a6ff75e012ba2630b
+  image: ghcr.io/happycynic/pv-grocy:0.2.1@sha256:d089375eb1100494517008670109be56143cfaf52f467d37477ccd7e180c4ec5
   baseUrl: http://grocy.grocy.svc.cluster.local
 
 gitea:
@@ -87,7 +87,7 @@ agentgateway-standalone:
           mcpAuthorization:
             rules:
               - 'mcp.tool.target == "mealie" && mcp.tool.name in ["search_recipes", "list_recipes", "get_recipe", "list_recipe_organizers", "parse_ingredients", "list_meal_plans", "get_meal_plan_for_date", "list_shopping_lists", "get_shopping_list"]'
-              - 'mcp.tool.target == "grocy" && mcp.tool.name in ["stock_overview_tool", "stock_expiring_tool", "stock_product_info_tool", "stock_search_tool", "stock_barcode_lookup_tool", "shopping_list_view_tool", "catalog_list_tool", "workflow_match_products_preview_tool", "workflow_stock_intake_preview_tool", "workflow_shopping_reconcile_preview_tool"]'
+              - 'mcp.tool.target == "grocy" && mcp.tool.name in ["stock_overview", "stock_due", "stock_product", "stock_entries", "stock_price_history", "stock_search", "stock_barcode_lookup", "stock_journal", "shopping_list_view", "recipes_list", "recipe_details", "recipe_fulfillment", "recipe_consume_preview", "meal_plan_list", "chores_list", "chore_details", "tasks_list", "batteries_list", "battery_details", "equipment_list", "equipment_details", "entity_list", "entity_get", "entity_describe", "search", "calendar_summary", "calendar_ical", "file_download", "workflow_match_products", "workflow_stock_intake_preview", "workflow_shopping_reconcile_preview", "system_info"]'
           mcpGuardrails:
             processors:
               - kind: expression
@@ -116,6 +116,8 @@ agentgateway-standalone:
                   mcp:
                     host: http://grocy-mcp:8000/mcp
                   policies:
+                    backendAuth:
+                      key: "$MCP_UPSTREAM_TOKEN"
                     http:
                       requestTimeout: 30s
                     tcp:
