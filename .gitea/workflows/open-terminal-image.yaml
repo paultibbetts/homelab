@@ -24,7 +24,7 @@ jobs:
         uses: https://gitea.cloud.paultibbetts.uk/actions/checkout@v4
 
       - name: Set up Docker Buildx
-        uses: https://gitea.cloud.paultibbetts.uk/docker/setup-buildx-action@v3
+        uses: https://gitea.cloud.paultibbetts.uk/docker/setup-buildx-action@v4
 
       - name: Log in to Gitea container registry
         uses: https://gitea.cloud.paultibbetts.uk/docker/login-action@v4
