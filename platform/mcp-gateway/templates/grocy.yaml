@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grocy-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grocy-mcp
+  template:
+    metadata:
+      labels:
+        app: grocy-mcp
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: grocy-mcp
+          image: {{ .Values.grocy.image | quote }}
+          command: ["grocy-mcp"]
+          args: ["--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8000", "--path", "/mcp"]
+          env:
+            - name: GROCY_URL
+              value: {{ .Values.grocy.baseUrl | quote }}
+            - name: GROCY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mcp-gateway-secrets
+                  key: grocy-api-key
+            - name: HOME
+              value: /tmp
+          ports:
+            - name: http
+              containerPort: 8000
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            tcpSocket:
+              port: http
+          livenessProbe:
+            tcpSocket:
+              port: http
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grocy-mcp
+spec:
+  type: ClusterIP
+  selector:
+    app: grocy-mcp
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: grocy-mcp-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app: grocy-mcp
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: agentgateway-standalone
+              app.kubernetes.io/instance: mcp-gateway
+              app.kubernetes.io/component: standalone
+      ports:
+        - protocol: TCP
+          port: 8000

@@ -2,6 +2,10 @@ mealie:
   image: ghcr.io/loidolt/mealie-agent-mcp:0.1.1@sha256:9ba106f7eaab88042be1d7360b182bc305910914a87e73a408b0d8af14f8107e
   baseUrl: https://mealie.cloud.paultibbetts.uk
 
+grocy:
+  image: ghcr.io/warinthestars/grocy-mcp-addon:0.5.3@sha256:f5f2d3bdba150b1f328a2fc567202bf4125d4db13c19593a6ff75e012ba2630b
+  baseUrl: http://grocy.grocy.svc.cluster.local
+
 gitea:
   image: gitea/gitea-mcp-server:1.13.0@sha256:3a67de897b76b339f23a292c95f6ff6e8b40ec68f861f535d116acf2e0dd79c8
   baseUrl: https://gitea.cloud.paultibbetts.uk
@@ -83,6 +87,7 @@ agentgateway-standalone:
           mcpAuthorization:
             rules:
               - 'mcp.tool.target == "mealie" && mcp.tool.name in ["search_recipes", "list_recipes", "get_recipe", "list_recipe_organizers", "parse_ingredients", "list_meal_plans", "get_meal_plan_for_date", "list_shopping_lists", "get_shopping_list"]'
+              - 'mcp.tool.target == "grocy" && mcp.tool.name in ["stock_overview_tool", "stock_expiring_tool", "stock_product_info_tool", "stock_search_tool", "stock_barcode_lookup_tool", "shopping_list_view_tool", "catalog_list_tool", "workflow_match_products_preview_tool", "workflow_stock_intake_preview_tool", "workflow_shopping_reconcile_preview_tool"]'
           mcpGuardrails:
             processors:
               - kind: expression
@@ -103,6 +108,14 @@ agentgateway-standalone:
                   policies:
                     backendAuth:
                       key: "$MCP_UPSTREAM_TOKEN"
+                    http:
+                      requestTimeout: 30s
+                    tcp:
+                      connectTimeout: 5s
+                - name: grocy
+                  mcp:
+                    host: http://grocy-mcp:8000/mcp
+                  policies:
                     http:
                       requestTimeout: 30s
                     tcp:
