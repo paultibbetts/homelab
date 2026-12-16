@@ -14,6 +14,12 @@
       "pinDigests": true
     },
     {
+      "description": "Track Plane MCP server v0 releases; the image also has Plane product-version tags",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["makeplane/plane-mcp-server", "docker.io/makeplane/plane-mcp-server"],
+      "allowedVersions": "/^v0\\.[0-9]+\\.[0-9]+$/"
+    },
+    {
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/librespeed/speedtest"],
       "schedule": ["* * * * 0"]
