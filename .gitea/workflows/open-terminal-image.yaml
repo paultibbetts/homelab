@@ -21,7 +21,7 @@ jobs:
       IMAGE: gitea.cloud.paultibbetts.uk/paul/open-terminal
     steps:
       - name: Check out source
-        uses: https://gitea.cloud.paultibbetts.uk/actions/checkout@v4
+        uses: https://gitea.cloud.paultibbetts.uk/actions/checkout@v7
 
       - name: Set up Docker Buildx
         uses: https://gitea.cloud.paultibbetts.uk/docker/setup-buildx-action@v4
