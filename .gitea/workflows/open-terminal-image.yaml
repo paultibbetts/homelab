@@ -34,7 +34,7 @@ jobs:
           password: ${{ secrets.PACKAGE_TOKEN }}
 
       - name: Build and push ARM64 image
-        uses: https://gitea.cloud.paultibbetts.uk/docker/build-push-action@v6
+        uses: https://gitea.cloud.paultibbetts.uk/docker/build-push-action@v7
         with:
           context: apps/terminals/image
           platforms: linux/arm64
