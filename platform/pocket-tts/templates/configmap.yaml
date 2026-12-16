@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pocket-tts-config
+data:
+  voice_fix.py: |
+{{ .Files.Get "files/voice_fix.py" | indent 4 }}
+  proxy.conf.template: |
+{{ .Files.Get "files/proxy.conf.template" | indent 4 }}

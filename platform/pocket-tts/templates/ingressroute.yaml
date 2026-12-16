@@ -1,0 +1,16 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: pocket-tts
+  annotations:
+    external-dns.kubernetes.io/target: "traefik.lab.paultibbetts.uk"
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`{{ .Values.host }}`) && (Path(`/v1/audio/speech`) || Path(`/v1/audio/voices`) || Path(`/v1/models`))
+      kind: Rule
+      services:
+        - name: pocket-tts
+          port: http
+  tls: {}

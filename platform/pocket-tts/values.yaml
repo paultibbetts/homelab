@@ -1,0 +1,13 @@
+image: ghcr.io/nosdave/polyglot-tts:0.9.1@sha256:4d8144213da3af02e898a45501f76f5912fb36dd174382db5d79e414804741ae
+proxyImage: nginxinc/nginx-unprivileged:stable-alpine@sha256:4d831b13e3a78d153ba888f43a784a519944cb8f65a0fad07219a42e5db59456
+host: tts.lab.paultibbetts.uk
+storage:
+  className: longhorn
+  size: 5Gi
+resources:
+  requests:
+    cpu: "2"
+    memory: 1Gi
+  limits:
+    cpu: "4"
+    memory: 2Gi

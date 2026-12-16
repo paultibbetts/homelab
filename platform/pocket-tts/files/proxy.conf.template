@@ -1,0 +1,38 @@
+limit_conn_zone $server_name zone=speech:1m;
+
+server {
+    listen 8080;
+    server_name _;
+    client_max_body_size 32k;
+    proxy_read_timeout 115s;
+    proxy_connect_timeout 3s;
+    proxy_send_timeout 10s;
+    proxy_set_header Authorization "";
+
+    location = /healthz {
+        proxy_pass http://127.0.0.1:10201/health;
+    }
+
+    location = /v1/audio/speech {
+        if ($http_authorization != "Bearer ${TTS_API_KEY}") { return 401; }
+        if ($request_method != POST) { return 405; }
+        limit_conn speech 1;
+        limit_conn_status 429;
+        proxy_pass http://127.0.0.1:10201;
+    }
+
+    location = /v1/audio/voices {
+        if ($http_authorization != "Bearer ${TTS_API_KEY}") { return 401; }
+        if ($request_method != GET) { return 405; }
+        proxy_pass http://127.0.0.1:10201;
+    }
+
+    location = /v1/models {
+        if ($http_authorization != "Bearer ${TTS_API_KEY}") { return 401; }
+        if ($request_method != GET) { return 405; }
+        default_type application/json;
+        return 200 '{"object":"list","data":[{"id":"polyglot-1","object":"model"}]}';
+    }
+
+    location / { return 404; }
+}
