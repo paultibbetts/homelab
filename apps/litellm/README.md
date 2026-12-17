@@ -1,5 +1,9 @@
 # LiteLLM inference gateway
 
+The optional Talkback callback is staged but disabled; its dedicated key
+identity and activation prerequisites are described in the
+[Talkback deployment guide](../talkback/README.md).
+
 Single stateless LiteLLM Proxy using the existing Ollama service. `minimal`
 routes to `qwen3.5:0.8b` with `think: false`. Ollama handles one request at a
 time; clients can queue behind each other. The gateway uses no database or

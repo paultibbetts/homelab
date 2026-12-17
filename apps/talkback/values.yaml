@@ -1,0 +1,3 @@
+# Promote a verified sha-<commit> tag here after each successful image build.
+image: gitea.cloud.paultibbetts.uk/paul/music-assistant-talkback:main
+imagePullSecrets: []

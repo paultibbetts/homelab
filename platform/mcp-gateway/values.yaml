@@ -60,6 +60,12 @@ agentgateway-standalone:
         secretKeyRef:
           name: mcp-gateway-secrets
           key: plane-workspace-slug
+    - name: TALKBACK_MANAGEMENT_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: talkback-gateway-token
+          key: management
+          optional: true
   config:
     frontendPolicies:
       http:
@@ -68,6 +74,40 @@ agentgateway-standalone:
       default:
         port: 4000
     routes:
+      - name: talkback
+        matches:
+          - path:
+              exact: /talkback/mcp
+        policies:
+          apiKey:
+            mode: strict
+            keys:
+              - key: "$MCP_CLIENT_KEY"
+                metadata:
+                  user: openwebui
+          mcpAuthorization:
+            rules:
+              - 'mcp.tool.target == "talkback" && mcp.tool.name in ["producer_status", "configure_session", "read_context", "update_context", "add_item", "list_items", "cancel_item", "requeue_item"]'
+          localRateLimit:
+            - maxTokens: 60
+              tokensPerFill: 60
+              fillInterval: 1m
+              type: requests
+        backends:
+          - mcp:
+              failureMode: failOpen
+              prefixMode: always
+              targets:
+                - name: talkback
+                  mcp:
+                    host: http://talkback.talkback.svc.cluster.local:8000/mcp/
+                  policies:
+                    backendAuth:
+                      key: "$TALKBACK_MANAGEMENT_TOKEN"
+                    http:
+                      requestTimeout: 30s
+                    tcp:
+                      connectTimeout: 5s
       - name: household
         matches:
           - path:

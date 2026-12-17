@@ -6,6 +6,13 @@ metadata:
 data:
   config.yaml: |
     model_list:
+{{- if .Values.talkback.enabled }}
+      - model_name: radio-dj
+        litellm_params:
+          model: ollama_chat/qwen3.5:0.8b
+          api_base: http://ollama.ollama.svc.cluster.local:11434
+          think: false
+{{- end }}
       - model_name: minimal
         litellm_params:
           model: ollama_chat/qwen3.5:0.8b
@@ -70,6 +77,13 @@ data:
 {{- end }}
     litellm_settings:
       turn_off_message_logging: true
+{{- if .Values.talkback.enabled }}
+      callbacks: ["talkback_callback.producer_callback"]
+{{- end }}
     general_settings:
       master_key: os.environ/LITELLM_MASTER_KEY
       store_prompts_in_spend_logs: false
+{{- if .Values.talkback.enabled }}
+  talkback_callback.py: |
+{{ .Files.Get "files/talkback_callback.py" | indent 4 }}
+{{- end }}

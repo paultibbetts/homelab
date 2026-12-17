@@ -346,3 +346,10 @@ To roll back, remove this chart through the normal GitOps workflow and sync
 Argo CD. The manually created Secret is not chart-managed; remove it manually
 only when no longer needed. Restore the existing Open WebUI tool settings if
 changed. No unrelated applications need to be modified.
+# Talkback route
+
+The separate `/talkback/mcp` route uses the existing gateway client key and
+injects the producer's management token from `talkback-gateway-token`.
+Apply that Secret before syncing this change and follow the
+[Talkback deployment guide](../../apps/talkback/README.md). This grants
+editorial write access to clients holding the gateway key.

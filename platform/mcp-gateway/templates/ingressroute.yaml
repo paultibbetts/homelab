@@ -8,7 +8,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`mcp.lab.paultibbetts.uk`) && (Path(`/household/mcp`) || Path(`/development/mcp`))
+    - match: Host(`mcp.lab.paultibbetts.uk`) && (Path(`/household/mcp`) || Path(`/development/mcp`) || Path(`/talkback/mcp`))
       kind: Rule
       services:
         - name: mcp-gateway

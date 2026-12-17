@@ -33,6 +33,20 @@ spec:
                   key: master-key
             - name: LITELLM_TELEMETRY_DISABLED
               value: "true"
+            {{- if .Values.talkback.enabled }}
+            - {name: PYTHONPATH, value: /etc/litellm}
+            - {name: PRODUCER_URL, value: "http://talkback.talkback.svc.cluster.local:8000"}
+            - {name: PRODUCER_TIMEOUT_SECONDS, value: "0.7"}
+            - {name: RADIO_MODEL_ALIAS, value: "radio-dj"}
+            - {name: RADIO_LITELLM_KEY_ALIAS, value: "christmas-radio-key"}
+            - {name: RADIO_BROADCAST_ID, value: "christmas-2026"}
+            - {name: RADIO_BROADCAST_MARKER, value: "Broadcast ID: christmas-2026"}
+            - {name: RADIO_SLOT_MARKER, value: "Editorial slot: christmas-2026-presenter-link"}
+            - {name: RADIO_PROMPT_SIGNATURES, value: "Program instructions:|Pronunciation rules:|Task: Write one concise spoken radio section."}
+            - name: PRODUCER_SELECTION_TOKEN
+              valueFrom:
+                secretKeyRef: {name: talkback-selection-token, key: selection}
+            {{- end }}
             - name: MACBOOK_OLLAMA_API_KEY
               valueFrom:
                 secretKeyRef:
