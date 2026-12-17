@@ -6,12 +6,8 @@ metadata:
 data:
   config.yaml: |
     model_list:
-{{- if .Values.talkback.enabled }}
-      - model_name: radio-dj
-        litellm_params:
-          model: ollama_chat/qwen3.5:0.8b
-          api_base: http://ollama.ollama.svc.cluster.local:11434
-          think: false
+{{- if and .Values.talkback.enabled (not .Values.localAuto.enabled) }}
+{{- fail "talkback requires localAuto.enabled" }}
 {{- end }}
       - model_name: minimal
         litellm_params:
@@ -69,6 +65,8 @@ data:
             RateLimitErrorAllowedFails: 1000
             ServiceUnavailableErrorAllowedFails: 1000
     router_settings:
+      model_group_alias:
+        radio-dj: local-auto
       routing_strategy: least-busy
       optional_pre_call_checks: [session_affinity]
       deployment_affinity_ttl_seconds: 3600
