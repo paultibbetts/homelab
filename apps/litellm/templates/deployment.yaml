@@ -54,6 +54,8 @@ spec:
             - {name: RADIO_BROADCAST_MARKER, value: "Broadcast ID: christmas-2026"}
             - {name: RADIO_SLOT_MARKER, value: "Editorial slot: christmas-2026-presenter-link"}
             - {name: RADIO_PROMPT_SIGNATURES, value: "Program instructions:|Pronunciation rules:|Task: Write one concise spoken radio section."}
+            # Temporary result-only diagnostic for the live editorial test.
+            - {name: TALKBACK_RESULT_DIAGNOSTIC, value: "true"}
             - name: PRODUCER_SELECTION_TOKEN
               valueFrom:
                 secretKeyRef: {name: talkback-selection-token, key: selection}

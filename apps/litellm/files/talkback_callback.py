@@ -7,10 +7,26 @@ from litellm.integrations.custom_logger import CustomLogger
 class ProducerCallback(CustomLogger):
     async def async_pre_call_hook(self, user_api_key_dict, cache, data, call_type):
         try:
-            return await self._inject(user_api_key_dict, data, call_type)
+            result = await self._inject(user_api_key_dict, data, call_type)
+            self._diagnose_result(user_api_key_dict, data, result is not data, False)
+            return result
         except Exception:
             # The producer is optional. Never log prompts, credentials, or editorial data.
+            self._diagnose_result(user_api_key_dict, data, False, True)
             return data
+
+    def _diagnose_result(self, auth, data, changed, failed):
+        try:
+            if os.environ.get('TALKBACK_RESULT_DIAGNOSTIC') != 'true':
+                return
+            alias = auth.get('key_alias') if isinstance(auth, dict) else getattr(auth, 'key_alias', None)
+            identity = os.environ.get('RADIO_LITELLM_KEY_ALIAS', '')
+            model = os.environ.get('RADIO_MODEL_ALIAS', '')
+            if not identity or not model or alias != identity or data.get('model') != model:
+                return
+            print('talkback_result ' + json.dumps({'request_changed': bool(changed), 'exception': bool(failed)}), flush=True)
+        except Exception:
+            pass
 
     async def _inject(self, auth, data, call_type):
         model = os.environ.get('RADIO_MODEL_ALIAS', '')
