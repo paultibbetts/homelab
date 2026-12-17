@@ -56,6 +56,16 @@ spec:
             - name: PRODUCER_SELECTION_TOKEN
               valueFrom:
                 secretKeyRef: {name: talkback-tokens, key: selection}
+            {{- if .Values.broadcast.enabled }}
+            - name: MA_URL
+              valueFrom:
+                secretKeyRef: {name: talkback-broadcast, key: MA_URL}
+            - name: MA_TOKEN
+              valueFrom:
+                secretKeyRef: {name: talkback-broadcast, key: MA_TOKEN}
+            - name: TALKBACK_BROADCAST_CONFIG
+              value: /etc/talkback/segments.json
+            {{- end }}
           ports:
             - name: http
               containerPort: 8000
@@ -68,9 +78,19 @@ spec:
             limits: {memory: 512Mi}
           volumeMounts:
             - {name: data, mountPath: /data}
+            {{- if .Values.broadcast.enabled }}
+            - {name: broadcast-config, mountPath: /etc/talkback, readOnly: true}
+            {{- end }}
       volumes:
         - name: data
           persistentVolumeClaim: {claimName: talkback-data}
+        {{- if .Values.broadcast.enabled }}
+        - name: broadcast-config
+          secret:
+            secretName: talkback-broadcast
+            items:
+              - {key: segments.json, path: segments.json}
+        {{- end }}
 ---
 apiVersion: v1
 kind: Service

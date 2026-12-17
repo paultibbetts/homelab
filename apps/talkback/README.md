@@ -34,20 +34,18 @@ backup.
 
 ## Image promotion
 
-The first deployment uses the published `main` image. `Always` pulls at pod
-startup but new builds do not restart pods. After each Gitea build succeeds,
-verify its `sha-<commit SHA>` image tag exists, change `image` in values to
-that tag (and optionally its verified digest), and merge to promote it through
-Argo. Subsequent builds require the same explicit promotion; there is no image
-updater. The Recreate strategy preserves the claim and prevents concurrent
-writers during rollout. Promote the first verified SHA too.
+The image value pins a published `sha-<commit SHA>` tag and verified digest.
+New builds do not restart pods. After each Gitea build succeeds, verify the tag
+and digest, update `image` in values, and merge to promote it through Argo.
+There is no image updater. The Recreate strategy preserves the claim and
+prevents concurrent writers during rollout.
 
 ## MCP and LiteLLM
 
 The separate gateway endpoint is `https://mcp.lab.paultibbetts.uk/talkback/mcp`.
 Configure it in Open WebUI as a streamable HTTP MCP connection using the
-existing gateway client key. Gateway authorization allows the eight producer
-tools; the gateway uses the management token to reach the producer. Only
+existing gateway client key. Gateway authorization allows the producer's
+editorial and broadcast tools; the gateway uses the management token to reach the producer. Only
 trusted operators should have access: these tools can change editorial data.
 Reconnect and verify discovery and `producer_status`; do not enable a session
 as a connectivity check. The route and upstream authentication require live
@@ -76,3 +74,37 @@ unrelated traffic and fail-open behavior. Afterwards replace the complete
 session with `active: false` using the MCP `configure_session` tool, retaining
 the required broadcast ID, offset-aware timestamps and timezone. Do not alter
 existing Music Assistant hosts, sections, queues or TTS settings.
+
+## v0.2 rollout and broadcast setup
+
+Deploy the v0.2 [callback copy](../litellm/files/talkback_callback.py) first
+and verify the LiteLLM rollout is healthy while Talkback still runs v0.1.
+The v0.2 callback accepts both v0.1 and v0.2 selection responses. Only after
+that, promote a verified v0.2 image SHA in [values.yaml](values.yaml) and deploy
+the gateway allowlist and producer chart. Reverting the application precedes
+reverting the callback: the v0.1 callback cannot process segment responses.
+Stop or finish an active broadcast deliberately before any rollback; neither
+operation is performed by deployment.
+
+Broadcast integration is disabled by default. To configure it, fill the ignored
+`broadcast.shh.yaml` with a reachable internal Music Assistant URL, a dedicated
+long-lived token, and the intended queue ID, manual AI Radio host ID, and
+ordered segment playlist URIs and guidance. The JSON follows the app's
+`segments.example.json`; placeholder values are not an operable setup. Keep
+the file private, since it contains a token and potentially household data.
+Apply it yourself, then set `broadcast.enabled: true` and deploy. The Secret
+must exist before enabling; token changes need a pod restart. Changes to the
+segments file require restarting the pod to pick up the mounted Secret.
+
+The gateway's shared client key grants access to broadcast tools that can
+change playback, including start, stop and queue modifications. Only trusted
+operators and agents acting on explicit instructions should receive it. This
+is not a per-user permission boundary. Review Open WebUI access before sync.
+No host, queue, playlist or session is modified by this setup while broadcast
+configuration remains disabled. On later enablement, v0.2 can reconcile saved
+state and automatically refill a previously running broadcast; inspect that
+state before enabling and do not rely on a restart to be read-only.
+
+After rollout, verify health, session inactivity and MCP tool discovery, and
+check Music Assistant connection and command permissions using read-only calls.
+Do not start a broadcast or test playback without explicit operator approval.
