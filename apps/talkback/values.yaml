@@ -2,6 +2,6 @@
 image: gitea.cloud.paultibbetts.uk/paul/music-assistant-talkback:sha-b28751ff9f2623b8523c4f0fc483e403c56e95ea@sha256:aa8af1d5a64ec941b65a1e2e6602d22ab671f31ab846103a5c0c3f2091f0dcd3
 imagePullSecrets: []
 
-# Enable only after the broadcast Secret is complete and the callback is deployed.
+# The Secret is applied separately before enabling the integration.
 broadcast:
-  enabled: false
+  enabled: true

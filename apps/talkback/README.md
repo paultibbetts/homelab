@@ -86,22 +86,22 @@ reverting the callback: the v0.1 callback cannot process segment responses.
 Stop or finish an active broadcast deliberately before any rollback; neither
 operation is performed by deployment.
 
-Broadcast integration is disabled by default. To configure it, fill the ignored
+Broadcast integration is enabled in values. Before deployment, fill the ignored
 `broadcast.shh.yaml` with a reachable internal Music Assistant URL, a dedicated
 long-lived token, and the intended queue ID, manual AI Radio host ID, and
 ordered segment playlist URIs and guidance. The JSON follows the app's
 `segments.example.json`; placeholder values are not an operable setup. Keep
 the file private, since it contains a token and potentially household data.
-Apply it yourself, then set `broadcast.enabled: true` and deploy. The Secret
-must exist before enabling; token changes need a pod restart. Changes to the
+Apply it yourself before deploying; set `broadcast.enabled: false` to disable
+the integration. Token changes need a pod restart. Changes to the
 segments file require restarting the pod to pick up the mounted Secret.
 
 The gateway's shared client key grants access to broadcast tools that can
 change playback, including start, stop and queue modifications. Only trusted
 operators and agents acting on explicit instructions should receive it. This
 is not a per-user permission boundary. Review Open WebUI access before sync.
-No host, queue, playlist or session is modified by this setup while broadcast
-configuration remains disabled. On later enablement, v0.2 can reconcile saved
+With no saved active broadcast, enabling the integration does not modify a
+host, queue, playlist or session. On later restarts, v0.2 can reconcile saved
 state and automatically refill a previously running broadcast; inspect that
 state before enabling and do not rely on a restart to be read-only.
 
