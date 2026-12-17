@@ -6,50 +6,11 @@ from litellm.integrations.custom_logger import CustomLogger
 
 class ProducerCallback(CustomLogger):
     async def async_pre_call_hook(self, user_api_key_dict, cache, data, call_type):
-        if os.environ.get('TALKBACK_DIAGNOSTICS') == 'true':
-            try:
-                self._diagnose(user_api_key_dict, data, call_type)
-            except Exception:
-                # A diagnostic failure must not affect the request.
-                pass
         try:
             return await self._inject(user_api_key_dict, data, call_type)
         except Exception:
             # The producer is optional. Never log prompts, credentials, or editorial data.
             return data
-
-    def _diagnose(self, auth, data, call_type):
-        model = os.environ.get('RADIO_MODEL_ALIAS', '')
-        identity = os.environ.get('RADIO_LITELLM_KEY_ALIAS', '')
-        key_alias = auth.get('key_alias') if isinstance(auth, dict) else getattr(auth, 'key_alias', None)
-        key_match = bool(identity) and key_alias == identity
-        model_match = bool(model) and data.get('model') == model
-        # Avoid logging unrelated traffic, even as booleans.
-        if not (key_match or model_match):
-            return
-        messages = data.get('messages')
-        text_messages = isinstance(messages, list) and bool(messages) and all(
-            isinstance(m, dict) and isinstance(m.get('content'), str) for m in messages
-        )
-        users = [m['content'] for m in messages if m.get('role') == 'user'] if text_messages else []
-        user = users[0] if len(users) == 1 else ''
-        full = '\\n'.join(m['content'] for m in messages) if text_messages else ''
-        broadcast_marker = os.environ.get('RADIO_BROADCAST_MARKER', '')
-        slot_marker = os.environ.get('RADIO_SLOT_MARKER', '')
-        signatures = [s for s in os.environ.get('RADIO_PROMPT_SIGNATURES', '').split('|') if s]
-        checks = {
-            'key_match': key_match,
-            'model_match': model_match,
-            'async_completion': call_type == 'acompletion',
-            'non_streaming': data.get('stream', False) is False,
-            'text_messages': text_messages,
-            'one_user_message': len(users) == 1,
-            'broadcast_marker_once': bool(broadcast_marker) and full.count(broadcast_marker) == 1,
-            'slot_marker_once': bool(slot_marker) and full.count(slot_marker) == 1,
-            'slot_in_user_message': bool(slot_marker) and slot_marker in user,
-            'prompt_signatures': bool(signatures) and all(s in user for s in signatures),
-        }
-        print('talkback_diagnostic ' + json.dumps(checks, sort_keys=True), flush=True)
 
     async def _inject(self, auth, data, call_type):
         model = os.environ.get('RADIO_MODEL_ALIAS', '')
