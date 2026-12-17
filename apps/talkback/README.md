@@ -58,13 +58,12 @@ The [LiteLLM chart](../litellm/values.yaml) stages the app's callback and a
 `local-auto` model group, sharing its MacBook and gaming-PC deployments,
 concurrency limits and health state. Verify the public alias and key identity
 are still visible to the callback and accepted by the virtual-key allowlist
-before enabling the integration. The current proxy
-has no virtual-key database, so a dedicated authenticated key alias cannot yet
-be created. Do not enable the callback until an authenticated virtual key
-restricted to `radio-dj` and named `christmas-radio-key` exists, and the key
+before enabling the integration. The LiteLLM chart adds a PostgreSQL database
+for virtual keys; see the [LiteLLM guide](../litellm/README.md) for the Secret
+and rollout prerequisites. Do not enable the callback until an authenticated
+virtual key restricted to `radio-dj` and named `christmas-radio-key` exists, and the key
 identity and public model alias at the hook have been verified without logging
-prompts or credentials. Adding a database or changing authentication requires
-its own design and review to preserve existing traffic. Then set
+prompts or credentials. Then set
 `talkback.enabled: true`, review the prompt signatures and rollout. The
 selection token Secret must already exist. The callback catches failures and
 requires its model, authenticated key, markers, signatures and request shape;

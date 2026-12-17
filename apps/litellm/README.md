@@ -4,12 +4,12 @@ The optional Talkback callback is staged but disabled; its dedicated key
 identity and activation prerequisites are described in the
 [Talkback deployment guide](../talkback/README.md).
 
-Single stateless LiteLLM Proxy using the existing Ollama service. `minimal`
+Single LiteLLM Proxy using the existing Ollama service. `minimal`
 routes to `qwen3.5:0.8b` with `think: false`. Ollama handles one request at a
-time; clients can queue behind each other. The gateway uses no database or
-Redis; dynamic virtual-key and UI configuration features requiring a database
-are not enabled. All clients share the master key, which is an administrator
-credential: use only on the trusted homelab network.
+time; clients can queue behind each other. A dedicated PostgreSQL instance in
+the `litellm` namespace provides virtual-key storage; Redis is not configured.
+Existing clients use the master key, which is an administrator credential:
+use only on the trusted homelab network.
 
 `macbook-qwen` is a separate trial route to `qwen3.8:27b` via
 `https://macbook-ollama.cloud.paultibbetts.uk`. It requires the manually created
@@ -47,6 +47,27 @@ description and disable tools and unqualified features in the UI after sync.
 
 ## Deployment and secret
 
+Before deploying the PostgreSQL-enabled chart, fill in the ignored
+`apps/litellm/postgres-secret.shh.yaml` with two different random passwords and
+apply it yourself with `kubectl apply -f apps/litellm/postgres-secret.shh.yaml`.
+Use only ASCII letters and digits for the application `password`: it is inserted
+into a database URL without URL encoding. Keep the file private. The admin
+password initializes PostgreSQL; the application password initializes the
+non-superuser `litellm` database owner and is used by the proxy. Passwords are
+set only on first database initialization: editing the Kubernetes Secret alone
+does not change the database roles and will break authentication. Rotate the
+database role password and Secret together when needed.
+
+The single PostgreSQL pod uses a 2 GiB Longhorn claim, retained on Argo prune
+or application deletion. Namespace or manual claim deletion can destroy it.
+There is no backup workflow for this trial; losing it loses virtual keys and
+other database state. PostgreSQL initialization runs only on an empty claim.
+LiteLLM waits for PostgreSQL before startup and initializes its schema. This
+changes the existing proxy deployment and causes a brief interruption on sync;
+database availability and schema migration failures may prevent startup.
+After syncing, check both deployments and verify existing master-key traffic
+before creating any virtual keys. Keep prompt logging disabled.
+
 Edit the ignored `apps/litellm/secret.shh.yaml` locally and replace the
 placeholder with a long random value such as an `sk-` prefix plus 32 random
 bytes. Do not commit the file or paste its contents into logs. From repository
@@ -68,7 +89,7 @@ kubectl -n litellm get pods,svc
 
 Missing secret leaves the pod unable to start. Changing the Secret requires a
 pod restart to reload the environment variable. The image is pinned to the ARM64
-manifest of LiteLLM v1.113.1. A ConfigMap checksum triggers a rollout when its
+manifest of LiteLLM v1.113.2. A ConfigMap checksum triggers a rollout when its
 configuration changes. Prompts are not intentionally logged; no external
 logging callbacks are configured, and telemetry is disabled. HTTP metadata and
 errors may still be logged; avoid verbose/debug logging for normal operation.

@@ -20,12 +20,23 @@ spec:
       automountServiceAccountToken: false
       nodeSelector:
         {{- toYaml .Values.nodeSelector | nindent 8 }}
+      initContainers:
+        - name: wait-for-postgres
+          image: {{ .Values.postgres.image | quote }}
+          command: ["sh", "-c", "until pg_isready -h litellm-postgres -p 5432 -U litellm -d litellm; do sleep 2; done"]
       containers:
         - name: litellm
           image: {{ .Values.image | quote }}
           imagePullPolicy: IfNotPresent
           args: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
           env:
+            - name: LITELLM_DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-postgres-auth
+                  key: password
+            - name: DATABASE_URL
+              value: "postgresql://litellm:$(LITELLM_DATABASE_PASSWORD)@litellm-postgres:5432/litellm"
             - name: LITELLM_MASTER_KEY
               valueFrom:
                 secretKeyRef:
