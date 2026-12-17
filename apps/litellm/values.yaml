@@ -3,8 +3,7 @@ postgres:
   image: postgres:18-alpine
   storage: 2Gi
 talkback:
-  # Requires a dedicated authenticated virtual key identity; see README.
-  enabled: false
+  enabled: true
 localAuto:
   # Limits are per LiteLLM deployment and include queued requests.
   enabled: true
@@ -26,4 +25,4 @@ resources:
     cpu: 100m
     memory: 512Mi
   limits:
-    memory: 1Gi
+    memory: 2Gi

@@ -53,19 +53,17 @@ Reconnect and verify discovery and `producer_status`; do not enable a session
 as a connectivity check. The route and upstream authentication require live
 validation after sync.
 
-The [LiteLLM chart](../litellm/values.yaml) stages the app's callback,
-initially disabled. The `radio-dj` alias maps to the existing
+The [LiteLLM chart](../litellm/values.yaml) enables the app's callback. The
+`radio-dj` alias maps to the existing
 `local-auto` model group, sharing its MacBook and gaming-PC deployments,
 concurrency limits and health state. Verify the public alias and key identity
 are still visible to the callback and accepted by the virtual-key allowlist
 before enabling the integration. The LiteLLM chart adds a PostgreSQL database
 for virtual keys; see the [LiteLLM guide](../litellm/README.md) for the Secret
-and rollout prerequisites. Do not enable the callback until an authenticated
-virtual key restricted to `radio-dj` and named `christmas-radio-key` exists,
-and the key identity and public model alias at the hook have been verified without logging
-prompts or credentials. Then set
-`talkback.enabled: true`, review the prompt signatures and rollout. The
-selection token Secret must already exist. The callback catches failures and
+and rollout prerequisites. The authenticated virtual key must be restricted to
+`radio-dj` and named `christmas-radio-key`. Verify the key identity and public
+model alias at the hook without logging prompts or credentials. The selection
+token Secret must already exist. The callback catches failures and
 requires its model, authenticated key, markers, signatures and request shape;
 it should leave all other traffic unchanged. This behavior and callback load
 are not yet validated against the live proxy.

@@ -1,7 +1,6 @@
 # LiteLLM inference gateway
 
-The optional Talkback callback is staged but disabled; its dedicated key
-identity and activation prerequisites are described in the
+The Talkback callback and its dedicated key identity are described in the
 [Talkback deployment guide](../talkback/README.md).
 
 Single LiteLLM Proxy using the existing Ollama service. `minimal`
