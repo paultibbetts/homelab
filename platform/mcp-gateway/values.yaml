@@ -66,6 +66,11 @@ agentgateway-standalone:
           name: talkback-gateway-token
           key: management
           optional: true
+    - name: MUSIC_ASSISTANT_MCP_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: mcp-gateway-secrets
+          key: music-assistant-mcp-token
   config:
     frontendPolicies:
       http:
@@ -126,6 +131,7 @@ agentgateway-standalone:
                   user: openwebui
           mcpAuthorization:
             rules:
+              - 'mcp.tool.target == "music_assistant" && mcp.tool.name in ["search_music", "get_players", "get_queue", "get_recently_played", "get_favorites", "get_playlists", "play", "control_player", "set_volume", "set_playback_options", "group_players", "ungroup_player"]'
               - 'mcp.tool.target == "mealie" && mcp.tool.name in ["search_recipes", "list_recipes", "get_recipe", "list_recipe_organizers", "parse_ingredients", "list_meal_plans", "get_meal_plan_for_date", "list_shopping_lists", "get_shopping_list"]'
               - 'mcp.tool.target == "grocy" && mcp.tool.name in ["stock_overview", "stock_due", "stock_product", "stock_entries", "stock_price_history", "stock_search", "stock_barcode_lookup", "stock_journal", "shopping_list_view", "recipes_list", "recipe_details", "recipe_fulfillment", "recipe_consume_preview", "meal_plan_list", "chores_list", "chore_details", "tasks_list", "batteries_list", "battery_details", "equipment_list", "equipment_details", "entity_list", "entity_get", "entity_describe", "search", "calendar_summary", "calendar_ical", "file_download", "workflow_match_products", "workflow_stock_intake_preview", "workflow_shopping_reconcile_preview", "system_info"]'
           mcpGuardrails:
@@ -142,6 +148,16 @@ agentgateway-standalone:
               failureMode: failOpen
               prefixMode: always
               targets:
+                - name: music_assistant
+                  mcp:
+                    host: https://music-assistant.cloud.paultibbetts.uk/mcp
+                  policies:
+                    backendAuth:
+                      key: "$MUSIC_ASSISTANT_MCP_TOKEN"
+                    http:
+                      requestTimeout: 30s
+                    tcp:
+                      connectTimeout: 5s
                 - name: mealie
                   mcp:
                     host: http://mealie-mcp:8000/mcp

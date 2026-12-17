@@ -353,3 +353,34 @@ injects the producer's management token from `talkback-gateway-token`.
 Apply that Secret before syncing this change and follow the
 [Talkback deployment guide](../../apps/talkback/README.md). This grants
 editorial write access to clients holding the gateway key.
+
+# Music Assistant adapter
+
+Music Assistant joins the existing household endpoint (`/household/mcp`) as
+another backend target, so no separate route or Open WebUI connection is
+needed. It connects to Music Assistant's builtin MCP server, which
+serves its tools at `/mcp`, using a separate Music Assistant long-lived token
+stored under the `music-assistant-mcp-token` key of the manually managed
+`mcp-gateway-secrets` Secret. The gateway
+allowlist covers library queries, playback, volume, grouping and queue
+control; it does not expose the library write tools (favorites and playlist
+edits) or any server configuration. Anyone with the shared gateway client key
+can use these controls.
+
+The MCP server serves its endpoint on every request authenticated with a
+bearer token, and offers no per-tool settings. Which tools it exposes is
+decided by the permissions (scopes) of the Music Assistant user the token
+belongs to. Create a dedicated long-lived access token for a user
+that holds the library, playback, player and queue permissions you want to
+use. Add it under the `music-assistant-mcp-token` key of the ignored
+`platform/mcp-gateway/secret.shh.yaml`, and apply it before syncing:
+
+```sh
+kubectl apply -f platform/mcp-gateway/secret.shh.yaml
+```
+
+The gateway reads the Secret at startup, so restart the gateway deployment if
+the Secret was applied after it started. After the gateway has rolled out,
+reconnect the existing Household Gateway connection in Open WebUI so it picks
+up the new Music Assistant tools. The token's user permissions can further
+restrict them. Adding this adapter does not itself issue playback commands.
