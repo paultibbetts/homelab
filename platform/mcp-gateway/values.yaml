@@ -87,7 +87,7 @@ agentgateway-standalone:
                   user: openwebui
           mcpAuthorization:
             rules:
-              - 'mcp.tool.target == "talkback" && mcp.tool.name in ["producer_status", "configure_session", "read_context", "update_context", "add_item", "list_items", "cancel_item", "requeue_item", "list_segments", "broadcast_status", "start_broadcast", "advance_segment", "switch_segment", "extend_segment", "set_delivery_guidance", "pause_broadcast", "resume_broadcast", "finish_broadcast", "stop_broadcast"]'
+              - 'mcp.tool.target == "talkback" && mcp.tool.name in ["producer_status", "configure_session", "read_context", "update_context", "add_item", "list_items", "cancel_item", "requeue_item", "list_segments", "broadcast_status", "start_broadcast", "advance_segment", "switch_segment", "extend_segment", "set_delivery_guidance", "pause_broadcast", "resume_broadcast", "confirm_broadcast_transport", "inspect_player_queue", "finish_broadcast", "stop_broadcast"]'
           localRateLimit:
             - maxTokens: 60
               tokensPerFill: 60

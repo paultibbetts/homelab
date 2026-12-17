@@ -1,5 +1,5 @@
 # Promote only after the backward-compatible LiteLLM callback is deployed.
-image: gitea.cloud.paultibbetts.uk/paul/music-assistant-talkback:sha-b28751ff9f2623b8523c4f0fc483e403c56e95ea@sha256:aa8af1d5a64ec941b65a1e2e6602d22ab671f31ab846103a5c0c3f2091f0dcd3
+image: gitea.cloud.paultibbetts.uk/paul/music-assistant-talkback:sha-855bc6636827e087beb8be0074cb4b4b1919d398@sha256:d840321914670bb1618cb5f7303460ade4b52607cfca8244dca93c1502180551
 imagePullSecrets: []
 
 # The Secret is applied separately before enabling the integration.
