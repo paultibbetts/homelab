@@ -1,4 +1,4 @@
-image: ghcr.io/open-webui/open-webui:v0.14.0-slim
+image: ghcr.io/open-webui/open-webui:v0.14.1-slim
 subagents:
   # API reconciliation also updates the persisted instance settings.
   enabled: true
