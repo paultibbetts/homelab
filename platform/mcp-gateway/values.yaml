@@ -7,7 +7,7 @@ grocy:
   baseUrl: http://grocy.grocy.svc.cluster.local
 
 gitea:
-  image: gitea/gitea-mcp-server:1.13.0@sha256:3a67de897b76b339f23a292c95f6ff6e8b40ec68f861f535d116acf2e0dd79c8
+  image: gitea/gitea-mcp-server:1.14.0@sha256:bae0147e272292a6067a6b5ae6c8ef7f0f42d8947abd9c3aac57dfa7c1e4afa1
   baseUrl: https://gitea.cloud.paultibbetts.uk
 
 plane:
