@@ -1,4 +1,4 @@
-image: ollama/ollama:0.40.23
+image: ollama/ollama:0.40.24
 resources:
   requests:
     cpu: "2"

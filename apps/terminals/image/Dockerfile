@@ -1,4 +1,4 @@
-FROM ghcr.io/open-webui/open-terminal:0.19.3-openshift@sha256:e46d93748a45bd0bf066686e4637b0c5d04eca9d831f241505369f7b5cf05dc8
+FROM ghcr.io/open-webui/open-terminal:0.19.4-openshift@sha256:0e8e68594b17022b8ad6a785ee8974496ce66bcdef83d851a656e5fc86b7f7ba
 
 USER 0
 
