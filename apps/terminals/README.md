@@ -106,8 +106,8 @@ persistence remain to be tested when network access is available.
 ## Custom workspace image
 
 The [image Dockerfile](image/Dockerfile) extends the restricted Open Terminal
-image with Codex, OpenCode, Vim, DNS tools, ping and the SSH client
-(`openssh-client`, including `ssh-keygen`). The
+image with Codex, OpenCode, Vim, DNS tools, ping, the SSH client
+(`openssh-client`, including `ssh-keygen`) and Skillshare. The
 [Gitea Actions workflow](../../.gitea/workflows/open-terminal-image.yaml) builds
 an ARM64 image and pushes `gitea.cloud.paultibbetts.uk/paul/open-terminal` with
 a `sha-<commit>` tag when the image or workflow changes on `main`, or when

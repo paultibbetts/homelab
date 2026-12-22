@@ -4,9 +4,16 @@ USER 0
 
 # Keep the OpenShift image's non-root runtime while installing tools at build time.
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends dnsutils iputils-ping nodejs npm openssh-client vim \
+  && apt-get install -y --no-install-recommends curl dnsutils iputils-ping nodejs npm openssh-client tar vim \
   && npm install --global @openai/codex@0.177.4 @opencode/cli@2.5.1 \
   && npm cache clean --force \
   && rm -rf /var/lib/apt/lists/*
+
+# Install Skillshare system-wide: its default ~/.local/bin would land in
+# /root (or be shadowed by the workspace home mount) and need PATH setup.
+# Downloaded to a file first so a failed curl cannot pass silently through a pipe.
+RUN curl -fsSL https://raw.githubusercontent.com/runkids/skillshare/main/install.sh -o /tmp/skillshare-install.sh \
+  && INSTALL_DIR=/usr/local/bin sh /tmp/skillshare-install.sh \
+  && rm /tmp/skillshare-install.sh
 
 USER 1001
