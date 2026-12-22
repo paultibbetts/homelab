@@ -15,6 +15,7 @@ Inspect the relevant sources and Git history before relying on an example.
 | `apps/` | Application deployments, predominantly Helm charts, and some application-specific code. |
 | `dev/` | Development applications and preview specifications; see [dev README](../../dev/README.md). |
 | `charts/` | Reusable charts, including [web-app](../../charts/web-app/README.md). |
+| `internal/` | Configuration for services hosted in the homelab. [Gitea AI repositories](../../internal/gitea/ai/main.tf) are a child module of the existing `external/` Terraform root. Run Terraform from that root to reuse its S3 backend and state. Supply the Gitea token through `TF_VAR_gitea_token`. |
 | `external/` | Terraform for external services, currently including a Cloudflare module. |
 | `scripts/`, `hack/` | Repository utilities and helpers. |
 

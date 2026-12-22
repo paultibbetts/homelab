@@ -1,5 +1,9 @@
 terraform {
   required_providers {
+    gitea = {
+      source  = "go-gitea/gitea"
+      version = "= 0.8.1"
+    }
     cloudflare = {
       source  = "cloudflare/cloudflare"
       version = "~> 5.30.0"
