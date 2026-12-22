@@ -37,80 +37,38 @@ it is accidentally given the label.
    `longhorn-models`, then `kubectl -n ollama rollout status deploy/ollama` and
    `kubectl -n ollama get pvc,pods -o wide`. The chart can remain Pending until
    both the label and StorageClass exist.
-3. Download exactly the initial model and warm it using the commands below.
-   This does not block Argo sync. The post-start hook attempts to warm this model
-   if it is already present; it does not download it. The hook stops retrying
-   after five minutes, so check `ollama ps` and warm manually if needed.
+3. Pull `nomic-embed-text:v1.5` using the API below after checking available
+   PVC space. Model downloads are a separate live operation; the chart does
+   not pull or warm models automatically. The first embedding request loads it.
 
-The initial model is `qwen3.5:0.8b`: the Ollama library marks the family as
-supporting tools, but correctness at this size is unproven. The requested
-`lfm2.5:1.2b` was not found as an official tool-capable tag. Alternatives are
-`qwen3.5:2b`, `ministral-3:3b` and `qwen3.5:4b`. Check the pulled model's
-quantisation with `ollama show --modelfile MODEL` or `/api/show`; tags can move.
-Only one model stays loaded, and selecting another can evict the fallback.
-To change which model is automatically warmed after restart, update the hook in
-`templates/deployment.yaml` as well as the client configuration.
+## Embeddings
 
-## Endpoints and client setup
+The RK1 instance is intended for embeddings, not chat. Open WebUI connects
+using `http://ollama.ollama.svc.cluster.local:11434` and the model
+`nomic-embed-text:v1.5`; see the [Open WebUI guide](../open-webui/README.md)
+for its persisted settings and retrieval test. Ollama handles one request at a
+time and keeps one model loaded. Other clients can still call its API and load
+other models, evicting the embedding model; retiring the LiteLLM route does not
+prevent direct chat access. Review any Home Assistant integration using the old
+chat model before switching it off.
 
-Within Kubernetes use `http://ollama.ollama.svc.cluster.local:11434` for the
-native Ollama API, and `http://ollama.ollama.svc.cluster.local:11434/v1` for
-OpenAI-compatible clients. In Open WebUI, add the native base URL under Ollama
-connections. A future LiteLLM instance should use its Ollama provider settings.
+The Traefik route is `https://ollama.lab.paultibbetts.uk` on the trusted homelab
+network. The Ollama API has no authentication; do not expose it publicly. For
+local administration, `kubectl -n ollama port-forward svc/ollama 11434:11434`
+provides an alternative to the LAN endpoint.
 
-The Traefik route provides `https://ollama.lab.paultibbetts.uk` on the homelab
-network, with `/api` for Ollama's native API and `/v1` for OpenAI-compatible
-clients. ExternalDNS targets the existing Traefik DNS name and the route uses
-Traefik's default TLS certificate, like other apps in this repository. Once
-deployed, check DNS and certificate resolution from a LAN client.
-
-Configure Home Assistant's Ollama integration with the HTTPS base URL, select
-the downloaded tool-capable model, and enable Device control. Expose only the
-entities required. In Open WebUI, add the same base URL as an Ollama connection,
-or use the Kubernetes service URL when Open WebUI runs in the cluster.
-
-The Ollama API has no authentication in this chart. It is intended for the
-trusted homelab network; enabling Pangolin or other public forwarding for this
-hostname would change its exposure. For local administration you can also use
-`kubectl -n ollama port-forward svc/ollama 11434:11434`.
-
-## Models and requests
-
-From the homelab network, after deployment:
+After authorizing live changes, pull and test from the homelab network:
 
 ```sh
 export OLLAMA_URL=https://ollama.lab.paultibbetts.uk
-export MODEL=qwen3.5:0.8b
-# Pull one model, and list installed and currently loaded models.
-curl -sS "$OLLAMA_URL/api/pull" -d "{\"model\":\"$MODEL\",\"stream\":false}"
-curl -sS "$OLLAMA_URL/api/tags" | jq
-curl -sS "$OLLAMA_URL/api/ps" | jq
-# Warm/load, then unload. The empty prompt loads without generation.
-curl -sS "$OLLAMA_URL/api/generate" -d "{\"model\":\"$MODEL\",\"prompt\":\"\",\"keep_alive\":-1,\"stream\":false}" | jq
-curl -sS "$OLLAMA_URL/api/generate" -d "{\"model\":\"$MODEL\",\"keep_alive\":0,\"stream\":false}" | jq
-# Remove an installed model (only after unloading if desired).
-curl -sS -X DELETE "$OLLAMA_URL/api/delete" -d "{\"model\":\"$MODEL\"}"
-# Basic warm conversation; keep timing fields to calculate throughput.
-curl -sS "$OLLAMA_URL/api/chat" -d "{\"model\":\"$MODEL\",\"stream\":false,\"think\":false,\"messages\":[{\"role\":\"user\",\"content\":\"Say hello in one sentence.\"}]}" | jq '{message,load_duration,prompt_eval_count,prompt_eval_duration,eval_count,eval_duration,prompt_tokens_per_second:(.prompt_eval_count * 1000000000 / (.prompt_eval_duration // 1)),generation_tokens_per_second:(.eval_count * 1000000000 / (.eval_duration // 1))}'
+curl -fsS "$OLLAMA_URL/api/pull" -d '{"model":"nomic-embed-text:v1.5","stream":false}'
+curl -fsS "$OLLAMA_URL/api/tags" | jq '.models[].name'
+curl -fsS "$OLLAMA_URL/api/embed" -d '{"model":"nomic-embed-text:v1.5","input":"A small test document."}' | jq '.embeddings[0] | length'
 ```
 
-Durations are nanoseconds. Run the same request twice to compare cold and warm.
-Measure streaming time to first token separately with a client timer; a non-streaming
-response only gives total timings. Test structured tool calls without executing them:
-
-```sh
-curl -sS "$OLLAMA_URL/api/chat" -d '{
-  "model":"qwen3.5:0.8b","stream":false,"think":false,
-  "messages":[{"role":"system","content":"Use the tool when asked to change a device."},{"role":"user","content":"Turn on the kitchen light."}],
-  "tools":[{"type":"function","function":{"name":"set_light","description":"Set a room light on or off","parameters":{"type":"object","properties":{"room":{"type":"string"},"state":{"type":"string","enum":["on","off"]}},"required":["room","state"]}}}]
-}' | jq
-```
-
-Check for `message.tool_calls` selecting `set_light` with room `kitchen` and
-state `on`. For a longer realistic test, repeat with the actual Home Assistant
-system prompt and tool definitions, anonymised as appropriate. Record request
-length, timing fields, correct tool/arguments, and a no-tool case. Small models
-may fail; never assume a syntactically valid tool call is correct.
+A positive vector length confirms the embedding endpoint responds, but does not
+prove Open WebUI retrieval works. The old chat model remains on the PVC until
+explicitly removed; check other clients before deleting it.
 
 ## Monitoring and recovery
 

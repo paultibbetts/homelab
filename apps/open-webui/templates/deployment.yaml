@@ -94,6 +94,13 @@ spec:
             {{- end }}
             - name: OLLAMA_BASE_URL
               value: {{ .Values.ollamaBaseUrl | quote }}
+            # Defaults only: existing document settings are persisted in the database.
+            - name: EMBEDDING_ENGINE
+              value: {{ .Values.embeddings.engine | quote }}
+            - name: EMBEDDING_MODEL
+              value: {{ .Values.embeddings.model | quote }}
+            - name: EMBEDDING_OLLAMA_BASE_URL
+              value: {{ .Values.ollamaBaseUrl | quote }}
             - name: ENABLE_WEB_SEARCH
               value: {{ .Values.webSearch.enabled | quote }}
             - name: WEB_SEARCH_ENGINE

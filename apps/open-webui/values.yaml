@@ -1,4 +1,4 @@
-image: ghcr.io/open-webui/open-webui:v0.14.3-slim
+image: ghcr.io/open-webui/open-webui:v0.14.3
 subagents:
   # API reconciliation also updates the persisted instance settings.
   enabled: true
@@ -16,6 +16,9 @@ oidc:
   # Enable only temporarily after checking the existing account and Kanidm email policy.
   mergeAccountsByEmail: true
 ollamaBaseUrl: http://ollama.ollama.svc.cluster.local:11434
+embeddings:
+  engine: ollama
+  model: nomic-embed-text:v1.5
 webSearch:
   enabled: true
   engine: searxng
@@ -36,6 +39,6 @@ resources:
     cpu: 100m
     memory: 512Mi
   limits:
-    memory: 1Gi
+    memory: 2Gi
 storage:
   size: 10Gi

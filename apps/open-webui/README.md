@@ -160,60 +160,44 @@ and open https://open-webui.lab.paultibbetts.uk. The first account becomes the
 administrator, so create it promptly on the trusted LAN. Manage additional
 signups in the admin settings.
 
-In admin settings, the initial Ollama connection is
-`http://ollama.ollama.svc.cluster.local:11434`. Connection settings are stored
-in Open WebUI's database and can be changed in the UI; environment values seed
-initial configuration. In admin Settings > Models, open the connection's
-Manage dialog and pull `qwen3.5:0.8b`, then select it for a chat. Models are
-stored in Ollama's PVC, not this PVC.
-Ollama permits one loaded model and one parallel request, so changing models can
-cause a cold load and requests can queue.
+## Embeddings and document retrieval
 
-This uses the pinned slim image: chat and external model connections work, but
-local embeddings, speech and document extraction are omitted. Add those only if
-needed later. A single instance uses the default Longhorn StorageClass for its
-10 GiB database and settings volume. The generated session/encryption key is
-stored on that volume; preserve and back it up with the database. PVC retention
-annotations protect it from Argo pruning, but deleting the PVC can delete data.
+The RK1 Ollama service is reserved for embeddings. The chart seeds
+`EMBEDDING_ENGINE=ollama`, `EMBEDDING_MODEL=nomic-embed-text:v1.5` and the
+internal Ollama URL. Open WebUI persists document settings in its database, so
+these values do not override saved settings. After the model is pulled as
+[described in the Ollama guide](../ollama/README.md), set the embedding engine,
+model and Ollama URL in admin Settings > Documents and save. Remove or disable
+the RK1 connection in admin Settings > Connections to stop offering its chat
+models; this saved connection is independent of the embedding URL. The chart's
+`OLLAMA_BASE_URL` still seeds that connection for a fresh database, so remove it
+there too. Check existing model presets and system-model settings for the retired
+LiteLLM `minimal` route and select an available chat model instead.
 
-The pod targets the 32 GB RK1 to avoid overloading the two 8 GB nodes. If it is
-offline Open WebUI is unavailable. To roll back, revert the chart in Git and
-sync; the PVC is retained. Delete the PVC only if its data is no longer needed.
+The standard Open WebUI image provides embedded ChromaDB for vector storage.
+The previous slim image defaults to pgvector, which requires a PostgreSQL
+server with the vector extension; this chart did not configure one. The
+standard image is larger and also includes local document parsers, though no
+separate document extraction service is configured. Its 2 GiB memory limit is
+an initial allowance and must be checked at runtime. ChromaDB is suitable for
+this single-replica deployment; do not scale it to multiple replicas.
 
-## RK1 trial capability profile
+Changing embedding models makes existing vectors incompatible. Reindex stored
+files and memories through the admin document settings or re-upload the files
+when appropriate. Reindexing may affect all indexed content; see
+[Open WebUI document settings](https://docs.openwebui.com/features/knowledge/document-settings/).
+Test by uploading a small plain-text file with a distinctive fact, attaching it
+to a chat and checking that the answer and source reflect the file. Document
+extraction beyond this initial text test has not been qualified.
 
-LiteLLM's `minimal` uses the 4,096-context RK1 model and defaults to no thinking.
-The old RK1 `assistant` route is retired; the `assistant` ID is being reused for
-the personal assistant described in [the personal assistant guide](personal-assistant/README.md).
+A single instance uses the default Longhorn StorageClass for its 10 GiB database
+and settings volume. The generated session/encryption key is stored on that
+volume; preserve and back it up with the database. PVC retention annotations
+protect it from Argo pruning, but deleting the PVC can delete data. The pod
+targets the 32 GB RK1; if it is offline Open WebUI is unavailable. Reverting the
+chart does not reset persisted database settings.
 
-The Open WebUI model profiles and background task switches are stored in its
-existing database, not in this chart. In admin Settings > Models, edit the
-`minimal` profile and save the settings:
-
-- Description for `minimal`: "Restricted always-on RK1 CPU model for short
-  conversations and simple tasks. Tools and advanced features are disabled."
-- Under Features disable vision, file upload, web search, image/video generation,
-  code interpreter, terminal and memory. Under Builtin Tools switch off every
-  category; ensure Tools, Knowledge, Skills and subagents are empty. Check the
-  inherited Model Defaults as well as each saved profile. Leave status updates
-  and citations according to preference; they are not guarantees of capability.
-- In Advanced Params set max output tokens to 256; leave context at 4096. This
-  is an adjustable default, not a guarantee that per-request overrides are
-  blocked. Keep system prompts blank or short. LiteLLM sets `think: false` for
-  `minimal`; verify client parameters do not override it.
-- In admin Settings > System Model, turn off title, tag, follow-up and
-  autocomplete generation. Disable search/retrieval query generation if not
-  using those features. These are instance-wide settings and can be re-enabled
-  when stronger providers are available.
-
-The 4,096-token budget includes formatted messages, tool schemas and output;
-256 output tokens leaves at most 3,840 for input, with practical overhead.
-Open WebUI, LiteLLM and Ollama can each affect context handling. Do not assume
-this configuration enforces a 3,840-token preflight or prevents every form of
-truncation: those behaviours need explicit end-to-end verification. Begin a
-new chat or shorten content when the context limit is reached.
-
-### RK1 calculator qualification (11 December 2026)
+### Historical RK1 calculator qualification (11 December 2026)
 
 Synthetic calls went directly through LiteLLM, without Open WebUI. A small
 `add_numbers(a: integer, b: integer)` mock used 299 prompt tokens reported by

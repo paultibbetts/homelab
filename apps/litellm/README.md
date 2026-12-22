@@ -3,9 +3,9 @@
 The Talkback callback and its dedicated key identity are described in the
 [Talkback deployment guide](../talkback/README.md).
 
-Single LiteLLM Proxy using the existing Ollama service. `minimal`
-routes to `qwen3.5:0.8b` with `think: false`. Ollama handles one request at a
-time; clients can queue behind each other. A dedicated PostgreSQL instance in
+Single LiteLLM Proxy for the MacBook and Strata inference services. The old
+RK1 `minimal` chat route is retired; the RK1 Ollama service is used for
+embeddings. A dedicated PostgreSQL instance in
 the `litellm` namespace provides virtual-key storage; Redis is not configured.
 Existing clients use the master key, which is an administrator credential:
 use only on the trusted homelab network.
@@ -14,8 +14,7 @@ use only on the trusted homelab network.
 `https://macbook-ollama.cloud.paultibbetts.uk`. It requires the manually created
 `litellm-macbook-ollama` Secret with key `MACBOOK_OLLAMA_API_KEY`; no value is
 stored in Git. Enable ai-share on the MacBook before using this route. When it
-is off, requests fail; `minimal` remains on the RK1. There is no
-automatic fallback. LiteLLM verifies HTTPS to the ingress normally, but the
+is off, requests to this route fail. There is no automatic fallback. LiteLLM verifies HTTPS to the ingress normally, but the
 ingress forwards to the MacBook over HTTP: the token and conversation content
 are exposed on that LAN hop and the ingress cannot authenticate its upstream.
 This is an explicitly accepted trial limitation. Restore verified upstream TLS
@@ -110,7 +109,7 @@ export LITELLM_KEY
 export LITELLM_URL=https://litellm.lab.paultibbetts.uk
 curl -sS -o /dev/null -w '%{http_code}\n' "$LITELLM_URL/v1/models" # 401 expected
 curl -sS -H "Authorization: Bearer $LITELLM_KEY" "$LITELLM_URL/v1/models" | jq '.data[].id'
-for model in minimal; do
+for model in macbook-qwen; do
   curl -sS "$LITELLM_URL/v1/chat/completions" \
     -H "Authorization: Bearer $LITELLM_KEY" -H 'Content-Type: application/json' \
     -d "{\"model\":\"$model\",\"messages\":[{\"role\":\"user\",\"content\":\"Reply hello.\"}],\"max_tokens\":20,\"stream\":false}" | jq
@@ -129,9 +128,8 @@ v1.113.1 mock check observed `think: false` for both default aliases. Per-reques
 parameters may override defaults; do not configure clients to request reasoning.
 
 Configure Open WebUI under admin Connections with OpenAI-compatible base URL
-`http://litellm.litellm.svc.cluster.local:4000/v1` and the same key. Keep its
-native Ollama connection until this gateway is verified. Home Assistant's native
-Ollama integration may continue using Ollama directly.
+`http://litellm.litellm.svc.cluster.local:4000/v1` and the same key. Remove the RK1 native Ollama connection from saved Open WebUI settings after
+the gateway is verified. Direct Ollama clients must be reviewed separately.
 
 To check restart behaviour, after deployment use `kubectl -n litellm rollout
 restart deploy/litellm`, wait for rollout, then repeat the model-list and chat
@@ -142,7 +140,7 @@ created Secret only if it is no longer needed. Ollama and its PVC are separate.
 ## Experimental multi-worker pool
 
 The chart enables the experimental `localAuto.enabled` pool. The
-existing `macbook-qwen`, `strata-gaming-pc` and `minimal` IDs remain unchanged.
+`macbook-qwen` and `strata-gaming-pc` IDs remain unchanged; `minimal` is retired.
 The old RK1 `assistant` alias is retired so Open WebUI can use that ID for its
 personal assistant preset. When enabled, `local-auto` contains the MacBook's
 `ollama_chat/qwen3.6:35b-mlx` and Strata's configured OpenAI-compatible model.
@@ -249,7 +247,7 @@ First render both variants with `helm lint apps/litellm` and `helm template
 litellm apps/litellm --set localAuto.enabled=true`. Test the latter only in an
 isolated gateway with test credentials and exclusive worker access. The
 experiment changes the router strategy globally, so also regression-test
-`minimal`. Do not use real prompts or secrets in logs or Git.
+`macbook-qwen`. Do not use real prompts or secrets in logs or Git.
 
 Use a protected shell with `LITELLM_URL` and `LITELLM_KEY` set as described
 above. For each model ID below, use a unique session ID and inspect the HTTP
