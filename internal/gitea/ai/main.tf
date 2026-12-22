@@ -10,6 +10,7 @@ terraform {
 
 resource "gitea_org" "ai" {
   name       = "ai"
+  full_name  = "AI"
   visibility = "private"
 
   lifecycle {
@@ -19,9 +20,8 @@ resource "gitea_org" "ai" {
 
 resource "gitea_repository" "ai" {
   for_each = {
-    brain  = "Shared AI platform, operating principles and runtime adapters"
-    agents = "Personal and household assistant definitions"
     skills = "Reusable skills for personal and household assistants"
+    system = "Shared AI platform, operating principles and runtime adapters"
   }
   username       = gitea_org.ai.name
   name           = each.key
