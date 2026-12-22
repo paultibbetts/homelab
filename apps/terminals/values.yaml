@@ -2,7 +2,7 @@
 image: ghcr.io/open-webui/terminals:0.5.2
 
 # Custom restricted ARM64 workspace image, pinned to the published build.
-machineImage: gitea.cloud.paultibbetts.uk/paul/open-terminal:sha-10c317353602992c84214b2647d5d3a4eda7ce78@sha256:3296eb1fbfc142c4e56797afbab79d5b5be398dc761c84a1f775ae4e80133dee
+machineImage: gitea.cloud.paultibbetts.uk/paul/open-terminal:sha-8e30ebe1ad90d73e200d7b2d7a8eb4c37e8d6ba8@sha256:9ae9f35ec61822b2f4e7f3fe5c63cad11df07bbdfa3c47a49f0623c4f9ca91a7
 
 # Give non-root workspaces group access to their mounted Longhorn home volumes.
 workspaceFsGroup: 1001
