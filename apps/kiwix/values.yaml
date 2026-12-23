@@ -1,7 +1,7 @@
 kiwix:
   image:
     repository: ghcr.io/kiwix/kiwix-serve
-    tag: 3.8.2
+    tag: 4.0.0
     pullPolicy: IfNotPresent
   replicaCount: 1
   podSecurityContext:
