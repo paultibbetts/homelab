@@ -1,6 +1,6 @@
 dependencies:
 - name: sparkyfitness
   repository: oci://ghcr.io/codewithcj/charts
-  version: 1.12.1
-digest: sha256:7fe77c0b81f18a69a980b874695292814a8c4116f553831fdd65fd94f7b3619b
-generated: "2026-11-11T00:03:27.960943431Z"
+  version: 1.14.1
+digest: sha256:6b673e9c1e0095f4981424241c9dca6bd3e8eee1d7ad7a3710072a3460f4b396
+generated: "2026-12-26T00:03:31.941289795Z"
