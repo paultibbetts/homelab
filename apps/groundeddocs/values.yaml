@@ -1,5 +1,8 @@
 image: ghcr.io/arabold/docs-mcp-server:3.7.1
 host: groundeddocs.lab.paultibbetts.uk
+allowedOrigins:
+  - https://open-webui.lab.paultibbetts.uk
+  - http://groundeddocs.groundeddocs.svc.cluster.local:6280
 externalDnsTarget: traefik.lab.paultibbetts.uk
 ollamaBaseUrl: http://ollama.ollama.svc.cluster.local:11434/v1
 embeddingModel: nomic-embed-text:v1.5

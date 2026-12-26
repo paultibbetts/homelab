@@ -6,6 +6,11 @@ and the Streamable HTTP MCP endpoint at https://groundeddocs.lab.paultibbetts.uk
 Access relies on the lab network and VPN boundary. Anyone who can reach the
 service can manage and search its documentation without signing in.
 
+Grounded Docs checks the request hostname and any MCP Origin header. The
+[chart values](values.yaml) allow the Open WebUI origin and the internal
+Grounded Docs service address alongside the public lab URL. If the gateway
+reports a 403, check the Grounded Docs logs for a refused hostname.
+
 The single replica uses the existing Ollama service and
 `nomic-embed-text:v1.5` for embeddings. Ensure the model is present using the
 procedure in the [Ollama guide](../ollama/README.md). The

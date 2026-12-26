@@ -44,6 +44,8 @@ spec:
               value: {{ .Values.embeddingModel | quote }}
             - name: DOCS_MCP_SERVER_PUBLIC_URL
               value: {{ printf "https://%s" .Values.host | quote }}
+            - name: DOCS_MCP_SERVER_ALLOWED_ORIGINS
+              value: {{ .Values.allowedOrigins | toJson | quote }}
             - name: DOCS_MCP_APP_TELEMETRY_ENABLED
               value: "false"
           resources:
