@@ -23,7 +23,7 @@ os.environ.update({
     "HINDSIGHT_API_MCP_ENABLED": "false",
     "HINDSIGHT_API_WORKER_MAX_SLOTS": "1",
     "HINDSIGHT_API_WORKER_CONSOLIDATION_RESERVED_SLOTS": "0",
-    "HINDSIGHT_API_LOG_LEVEL": "WARNING",
+    "HINDSIGHT_API_LOG_LEVEL": "warning",
 })
 
 from hindsight_api.api.http import create_app

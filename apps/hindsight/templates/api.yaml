@@ -57,7 +57,7 @@ spec:
             - {name: HINDSIGHT_API_AUDIT_LOG_ENABLED, value: "false"}
             - {name: HINDSIGHT_API_METRICS_BACKLOG_ENABLED, value: "true"}
             - {name: HINDSIGHT_API_ACCESS_LOG, value: "false"}
-            - {name: HINDSIGHT_API_LOG_LEVEL, value: WARNING}
+            - {name: HINDSIGHT_API_LOG_LEVEL, value: warning}
             - {name: HINDSIGHT_API_METRICS_INCLUDE_BANK_ID, value: "false"}
             - {name: HINDSIGHT_API_OTEL_TRACES_ENABLED, value: "false"}
           ports:
