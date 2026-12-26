@@ -197,6 +197,7 @@ agentgateway-standalone:
           mcpAuthorization:
             rules:
               - 'mcp.tool.target == "gitea" && mcp.tool.name in ["search_repos", "list_issues", "list_pull_requests"]'
+              - 'mcp.tool.target == "groundeddocs" && mcp.tool.name in ["list_libraries", "find_version", "search_docs", "list_pages", "read_page"]'
               - 'mcp.tool.target == "plane" && mcp.tool.name in ["project", "workitem", "state", "label", "module", "cycle", "workitem_comment", "member"]'
           mcpGuardrails:
             processors:
@@ -256,6 +257,20 @@ agentgateway-standalone:
                   policies:
                     backendAuth:
                       key: "$GITEA_API_TOKEN"
+                    http:
+                      requestTimeout: 30s
+                    tcp:
+                      connectTimeout: 5s
+                - name: groundeddocs
+                  mcp:
+                    host: http://groundeddocs.groundeddocs.svc.cluster.local:6280/mcp
+                  policies:
+                    requestHeaderModifier:
+                      # Grounded Docs accepts its configured public hostname.
+                      set:
+                        host: groundeddocs.lab.paultibbetts.uk
+                      remove:
+                        - authorization
                     http:
                       requestTimeout: 30s
                     tcp:

@@ -169,6 +169,29 @@ bytes), a one-result repository search succeeded, oversized or omitted page
 sizes were rejected, and a write tool could not be invoked. This does not prove
 the Gitea token scopes or the response sizes on the deployed instance.
 
+## Grounded Docs on the development endpoint
+
+The gateway connects directly to the [Grounded Docs MCP server](../../apps/groundeddocs/README.md)
+over its ClusterIP service. It sends the public lab hostname in the Host header
+for the server's hostname check. The existing development endpoint uses the
+gateway client key and strips Authorization before forwarding to Grounded Docs.
+This integration requires no new Secret.
+
+The gateway allows five tools for reading the index.
+
+- `groundeddocs_list_libraries` and `groundeddocs_find_version` identify indexed versions.
+- `groundeddocs_search_docs` searches the index.
+- `groundeddocs_list_pages` and `groundeddocs_read_page` browse and read pages.
+
+Use the Grounded Docs UI to manage indexing. The gateway excludes scraping,
+refreshing, deletion, job management and arbitrary URL fetching.
+
+After sync, refresh the existing Development Gateway connection in Open WebUI.
+Check that discovery lists the five tools, then call `groundeddocs_list_libraries`
+and search an indexed library. If the tools are missing, check the gateway logs
+for upstream errors. The gateway skips unavailable targets, so Gitea and Plane
+can still appear when Grounded Docs is unreachable.
+
 ## Plane on the development endpoint
 
 ### Plane Steward skill
