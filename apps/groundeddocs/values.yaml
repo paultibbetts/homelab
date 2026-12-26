@@ -1,0 +1,13 @@
+image: ghcr.io/arabold/docs-mcp-server:3.7.1
+host: groundeddocs.lab.paultibbetts.uk
+externalDnsTarget: traefik.lab.paultibbetts.uk
+ollamaBaseUrl: http://ollama.ollama.svc.cluster.local:11434/v1
+embeddingModel: nomic-embed-text:v1.5
+storage:
+  size: 10Gi
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    memory: 2Gi
