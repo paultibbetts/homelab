@@ -2,7 +2,8 @@
 
 The apps ApplicationSet discovers this chart in the `hindsight` namespace.
 The database and API, optional control plane, LiteLLM callback and Open WebUI
-identity forwarding are all opt-in. The initial rollout is one synthetic test
+identity forwarding are enabled for the pilot, except for the optional control
+plane. The initial rollout is one synthetic test
 account. No real household enrolments, external providers or live credentials
 are included. Use the normal reviewed GitOps workflow for each stage.
 
@@ -46,6 +47,35 @@ a Kubernetes Secret. Git never receives the compiled policy or learned data.
 
 ## Phase 1 deployment
 
+**Before merging the pilot**, complete step 1 and review all outbound
+connections as described in step 6. For a first installation with empty
+ignored Secret placeholders, run the following from the repository root.
+Choose a new private directory outside Git. Supply the verified Open WebUI
+account UUID and LiteLLM master key at the prompts.
+
+```sh
+pilot_dir="$HOME/.hindsight-pilot"
+python3 apps/hindsight/prepare_pilot.py "$pilot_dir" --create-keys
+```
+
+The helper creates the two restricted LiteLLM keys in step 2. It saves them
+as `hindsight-worker` and `hindsight-webui` in the private directory with mode
+0600. It never prints or saves the master key. Use the contents of
+`hindsight-webui` for the saved Open WebUI connection in step 6. If a request
+fails after the first key is saved, retry using the same directory. The helper
+verifies saved keys and refuses to replace an existing alias. If you already
+have both keys, omit `--create-keys` and enter them at the prompts.
+
+The helper prepares the three ignored Secret files, generates one opaque
+principal and compiles its policy from the sibling ai-system checkout. It
+also writes the private bindings and API key for the reconciler. It makes
+no cluster changes. Keep the private directory for future updates and do
+not rerun the helper against an existing database. Apply all three Secrets
+before merging. Missing Secrets prevent the replacement pods from starting.
+Complete the rollout and bank reconciliation before testing. For a staged
+rollout, sync the database and API first, then the callback and identity
+forwarding. The steps below also describe manual preparation.
+
 1. Review the existing LiteLLM and Open WebUI settings, backups and live version
    pins. Confirm the network controller and Longhorn backup target work. Use a
    private working directory outside Git, mode 0700, with files mode 0600.
@@ -77,7 +107,7 @@ a Kubernetes Secret. Git never receives the compiled policy or learned data.
    kubectl apply -f apps/hindsight/secret.shh.yaml
    ```
 
-4. Set `enabled: true` in the Hindsight values and sync. Check the PostgreSQL
+4. Sync the Hindsight chart. Check the PostgreSQL
    and API rollouts. Verify the application role can migrate and the API can
    recall while the inference workers are offline. A missing database, image
    pull problem or failed migration can delay startup. Inspect the logs privately.
@@ -135,7 +165,7 @@ a Kubernetes Secret. Git never receives the compiled policy or learned data.
    Never give it to browsers, tools or individual users. Check that no other
    path can send arbitrary requests with this credential.
 
-7. Fill the ignored `apps/open-webui/memory.shh.yaml` and
+7. For manual preparation fill the ignored `apps/open-webui/memory.shh.yaml` and
    `apps/litellm/memory.shh.yaml` placeholders with the same fresh random JWT
    signing secret of at least 32 bytes. In the LiteLLM Secret also put the
    Hindsight API key and the compiled JSON as the string value of `policy`.

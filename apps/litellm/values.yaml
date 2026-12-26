@@ -5,7 +5,7 @@ postgres:
 talkback:
   enabled: true
 memory:
-  enabled: false
+  enabled: true
 embeddings:
   model: nomic-embed-text:v1.5
   macbookTimeoutSeconds: 5

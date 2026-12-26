@@ -1,6 +1,6 @@
 image: ghcr.io/open-webui/open-webui:v0.14.3
 memory:
-  forwardIdentity: false
+  forwardIdentity: true
 subagents:
   # API reconciliation also updates the persisted instance settings.
   enabled: true
