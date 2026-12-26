@@ -177,19 +177,25 @@ for the server's hostname check. The existing development endpoint uses the
 gateway client key and strips Authorization before forwarding to Grounded Docs.
 This integration requires no new Secret.
 
-The gateway allows five tools for reading the index.
+Anyone with the shared gateway client key can search the index, start crawls
+and inspect jobs through `/development/mcp`.
 
 - `groundeddocs_list_libraries` and `groundeddocs_find_version` identify indexed versions.
 - `groundeddocs_search_docs` searches the index.
 - `groundeddocs_list_pages` and `groundeddocs_read_page` browse and read pages.
+- `groundeddocs_scrape_docs` indexes a new library or version in the background.
+- `groundeddocs_list_jobs` lists jobs. Pass the returned job ID to
+  `groundeddocs_get_job_info` as `jobId` to check progress, errors and warnings.
 
-Use the Grounded Docs UI to manage indexing. The gateway excludes scraping,
-refreshing, deletion, job management and arbitrary URL fetching.
+The gateway rejects `replace: true` and excludes refresh, deletion, cancellation
+and arbitrary URL fetching. Use the Grounded Docs UI to manage existing versions.
 
 After sync, refresh the existing Development Gateway connection in Open WebUI.
-Check that discovery lists the five tools, then call `groundeddocs_list_libraries`
-and search an indexed library. If the tools are missing, check the gateway logs
-for upstream errors. The gateway skips unavailable targets, so Gitea and Plane
+Check that discovery lists all eight tools. Call `groundeddocs_list_libraries`
+before starting a crawl to avoid duplicating a version. Once the job completes,
+search the new version with `groundeddocs_search_docs`. If tools are missing,
+check the gateway logs for upstream errors. The gateway skips unavailable
+targets, so Gitea and Plane
 can still appear when Grounded Docs is unreachable.
 
 ## Plane on the development endpoint

@@ -197,10 +197,17 @@ agentgateway-standalone:
           mcpAuthorization:
             rules:
               - 'mcp.tool.target == "gitea" && mcp.tool.name in ["search_repos", "list_issues", "list_pull_requests"]'
-              - 'mcp.tool.target == "groundeddocs" && mcp.tool.name in ["list_libraries", "find_version", "search_docs", "list_pages", "read_page"]'
+              - 'mcp.tool.target == "groundeddocs" && mcp.tool.name in ["list_libraries", "find_version", "search_docs", "list_pages", "read_page", "scrape_docs", "list_jobs", "get_job_info"]'
               - 'mcp.tool.target == "plane" && mcp.tool.name in ["project", "workitem", "state", "label", "module", "cycle", "workitem_comment", "member"]'
           mcpGuardrails:
             processors:
+              - kind: expression
+                methods:
+                  tools/call: request
+                condition: >-
+                  mcp.params.name == 'scrape_docs' &&
+                  has(mcp.params.arguments.replace) && mcp.params.arguments.replace == true
+                reject: "Use the Grounded Docs UI to replace an existing library version."
               - kind: expression
                 methods:
                   tools/call: request
