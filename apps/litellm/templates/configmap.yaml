@@ -17,6 +17,28 @@ data:
           think: false
           timeout: {{ .Values.localAuto.timeoutSeconds }}
           stream_timeout: {{ .Values.localAuto.timeoutSeconds }}
+      - model_name: embed-auto
+        litellm_params:
+          model: {{ printf "ollama/%s" .Values.embeddings.model | quote }}
+          api_base: {{ .Values.macbook.apiBase | quote }}
+          api_key: os.environ/MACBOOK_OLLAMA_API_KEY
+          order: 1
+          # Grounded Docs sends encoding_format=float. Ollama returns floats by default.
+          drop_params: true
+          timeout: {{ .Values.embeddings.macbookTimeoutSeconds }}
+        model_info:
+          id: embed-auto-macbook
+          mode: embedding
+      - model_name: embed-auto
+        litellm_params:
+          model: {{ printf "ollama/%s" .Values.embeddings.model | quote }}
+          api_base: {{ .Values.embeddings.rk1ApiBase | quote }}
+          order: 2
+          drop_params: true
+          timeout: {{ .Values.embeddings.rk1TimeoutSeconds }}
+        model_info:
+          id: embed-auto-rk1
+          mode: embedding
 {{- if .Values.strata.enabled }}
       - model_name: strata-gaming-pc
         litellm_params:

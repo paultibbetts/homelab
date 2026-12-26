@@ -4,7 +4,8 @@ allowedOrigins:
   - https://open-webui.lab.paultibbetts.uk
   - http://groundeddocs.groundeddocs.svc.cluster.local:6280
 externalDnsTarget: traefik.lab.paultibbetts.uk
-ollamaBaseUrl: http://ollama.ollama.svc.cluster.local:11434/v1
+embeddingBaseUrl: http://litellm.litellm.svc.cluster.local:4000/v1
+# Keep the stored model name. The Grounded Docs virtual key aliases it to embed-auto.
 embeddingModel: nomic-embed-text:v1.5
 storage:
   size: 10Gi

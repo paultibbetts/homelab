@@ -24,6 +24,21 @@ This is an explicitly accepted trial limitation. Restore verified upstream TLS
 before relying on end-to-end encryption. Streaming, tool calls, provider
 availability and the ingress source address still require end-to-end testing.
 
+## Grounded Docs embeddings
+
+The `embed-auto` group uses the native Ollama `/api/embed` endpoint with
+`nomic-embed-text:v1.5` on both machines. Deployment order prefers the
+MacBook with its existing ai-share credential, then the RK1. The embedding
+deployments drop unsupported parameters such as `encoding_format`. Ollama
+returns floats by default. The MacBook has a five-second timeout per attempt
+and the RK1 has two minutes. The existing router retry can try the MacBook
+twice before fallback. The timeout is per attempt, so measure actual latency.
+The MacBook receives indexed text and search queries over the existing
+ingress, including the LAN hop described above.
+
+See the [Grounded Docs deployment guide](../groundeddocs/README.md) for
+the required virtual key, model alias, rollout checks and rollback.
+
 ## Strata trial
 
 The chart can add `strata-gaming-pc` using the OpenAI-compatible API. The

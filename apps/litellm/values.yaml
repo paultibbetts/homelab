@@ -6,6 +6,11 @@ talkback:
   enabled: true
 memory:
   enabled: false
+embeddings:
+  model: nomic-embed-text:v1.5
+  macbookTimeoutSeconds: 5
+  rk1TimeoutSeconds: 120
+  rk1ApiBase: http://ollama.ollama.svc.cluster.local:11434
 localAuto:
   # Limits are per LiteLLM deployment and include queued requests.
   enabled: true

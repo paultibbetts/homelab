@@ -11,12 +11,45 @@ Grounded Docs checks the request hostname and any MCP Origin header. The
 Grounded Docs service address alongside the public lab URL. If the gateway
 reports a 403, check the Grounded Docs logs for a refused hostname.
 
-The single replica uses the existing Ollama service and
-`nomic-embed-text:v1.5` for embeddings. Ensure the model is present using the
-procedure in the [Ollama guide](../ollama/README.md). The
-[Ollama integration](https://github.com/arabold/docs-mcp-server/blob/v3.7.1/docs/guides/embedding-models.md#ollama)
-uses the literal value `ollama` for the required API key field. Public indexing
-requires no Kubernetes Secret. Telemetry is disabled.
+The single replica uses LiteLLM's `embed-auto` group. It prefers the MacBook
+and falls back to the RK1. The virtual key maps the existing model name to the
+group, so the stored model specification stays `nomic-embed-text:v1.5`.
+Telemetry is disabled.
+
+## Before merging
+
+1. Check that the MacBook and RK1 have the same `nomic-embed-text:v1.5` model
+   digest and produce compatible 768-dimensional vectors. Use the
+   [Ollama guide](../ollama/README.md) for the RK1. On the MacBook, check
+   `ollama list` and pull the tag if needed. Verify ai-share allows authenticated
+   `POST /api/embed` requests. Use public test content.
+2. As a LiteLLM administrator, create a dedicated virtual key via
+   `POST /key/generate` with this body. Keep the returned key private.
+
+   ```json
+   {
+     "key_alias": "groundeddocs-embeddings",
+     "models": ["embed-auto"],
+     "aliases": {"nomic-embed-text:v1.5": "embed-auto"},
+     "allowed_routes": ["/v1/embeddings"]
+   }
+   ```
+
+3. Fill in the ignored `apps/groundeddocs/secret.shh.yaml` with the virtual
+   key and apply it before syncing. Never use the master key here. A missing
+   Secret prevents the replacement pod starting. If the gateway refuses to
+   create a key for a group that has yet to sync, deploy the LiteLLM change
+   first, then create the key and deploy Grounded Docs.
+
+   ```sh
+   kubectl apply -f apps/groundeddocs/secret.shh.yaml
+   ```
+
+4. Back up the index and sync LiteLLM before Grounded Docs. Both deployments
+   use Recreate. The independent applications may sync concurrently, so check
+   both rollouts. A temporary gateway outage can interrupt a crawl or delay
+   Grounded Docs startup. Recheck the model alias after restoring LiteLLM's
+   database or replacing the key.
 
 The 10 GiB `groundeddocs-data` claim uses the default Longhorn StorageClass.
 It holds the SQLite index in `/store/data` and configuration in `/store/config`.
@@ -26,9 +59,10 @@ directories together before upgrades. Changing the embedding model requires
 [re-scraping libraries](https://github.com/arabold/docs-mcp-server/blob/v3.7.1/docs/guides/embedding-models.md#changing-the-model)
 to restore vector search.
 
-After GitOps sync, check the rollout and storage from the repository root.
+After GitOps sync, check the rollouts and storage from the repository root.
 
 ```sh
+kubectl -n litellm rollout status deploy/litellm
 kubectl -n groundeddocs rollout status deploy/groundeddocs
 kubectl -n groundeddocs get pvc groundeddocs-data
 kubectl -n groundeddocs logs deploy/groundeddocs
@@ -36,13 +70,21 @@ kubectl -n groundeddocs logs deploy/groundeddocs
 
 Index a small public documentation source in the UI, then use `search_docs`
 from an MCP client to look for a concept using different wording. Check the
-logs for embedding errors. Large crawls can delay Open WebUI embedding requests
-because both services share Ollama.
+logs for embedding errors. Repeat with ai-share off, then on. Check the
+deployment ID in LiteLLM's request details and measure search and crawl
+latency. Confirm a semantic match on an existing library and verify that
+an ordinary chat still works. Large crawls on the RK1 can delay Open WebUI
+embedding requests. A failed query embedding falls back to full-text search,
+so a successful search alone does not prove vector retrieval.
+
+To roll back, revert the Grounded Docs endpoint and key changes first and
+verify direct RK1 embeddings. Then remove the LiteLLM group and revoke the
+dedicated virtual key. Keep the claim and the existing model name.
 
 ## Invalid embedding model at startup
 
-Grounded Docs sends a test embedding to Ollama on first startup. From the
-trusted network, check the installed tags and test the same API it uses.
+Grounded Docs can send a test embedding during startup. From the trusted
+network, check the RK1 tags and test the direct fallback provider.
 
 ```sh
 curl -fsS https://ollama.lab.paultibbetts.uk/api/tags | jq -r '.models[].name'

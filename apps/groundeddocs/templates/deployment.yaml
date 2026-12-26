@@ -37,9 +37,10 @@ spec:
             - name: SQLITE_TMPDIR
               value: /store/data
             - name: OPENAI_API_BASE
-              value: {{ .Values.ollamaBaseUrl | quote }}
+              value: {{ .Values.embeddingBaseUrl | quote }}
             - name: OPENAI_API_KEY
-              value: ollama
+              valueFrom:
+                secretKeyRef: {name: groundeddocs-litellm, key: api-key}
             - name: DOCS_MCP_EMBEDDING_MODEL
               value: {{ .Values.embeddingModel | quote }}
             - name: DOCS_MCP_SERVER_PUBLIC_URL
