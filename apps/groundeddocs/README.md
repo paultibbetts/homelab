@@ -33,3 +33,28 @@ Index a small public documentation source in the UI, then use `search_docs`
 from an MCP client to look for a concept using different wording. Check the
 logs for embedding errors. Large crawls can delay Open WebUI embedding requests
 because both services share Ollama.
+
+## Invalid embedding model at startup
+
+Grounded Docs sends a test embedding to Ollama on first startup. From the
+trusted network, check the installed tags and test the same API it uses.
+
+```sh
+curl -fsS https://ollama.lab.paultibbetts.uk/api/tags | jq -r '.models[].name'
+curl -sS https://ollama.lab.paultibbetts.uk/v1/embeddings \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"nomic-embed-text:v1.5","input":"test","encoding_format":"float"}' \
+  | jq 'if .error then .error else (.data[0].embedding | length) end'
+```
+
+If the tag is missing, run `kubectl -n ollama exec deploy/ollama -- ollama pull nomic-embed-text:v1.5`.
+Repeat the test and expect 768 dimensions. Kubernetes retries a failed
+Grounded Docs container automatically. If the test succeeds but startup
+still fails, check the deployed endpoint and model against the chart.
+
+```sh
+kubectl -n groundeddocs get deploy groundeddocs -o json | jq -r '
+  .spec.template.spec.containers[].env[]
+  | select(.name == "OPENAI_API_BASE" or .name == "DOCS_MCP_EMBEDDING_MODEL")
+  | "\(.name)=\(.value)"'
+```
