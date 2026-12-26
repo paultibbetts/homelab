@@ -4,6 +4,8 @@ postgres:
   storage: 2Gi
 talkback:
   enabled: true
+memory:
+  enabled: false
 localAuto:
   # Limits are per LiteLLM deployment and include queued requests.
   enabled: true

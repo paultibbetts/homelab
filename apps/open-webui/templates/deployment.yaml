@@ -27,6 +27,13 @@ spec:
             - name: http
               containerPort: 8080
           env:
+            {{- if .Values.memory.forwardIdentity }}
+            - {name: ENABLE_FORWARD_USER_INFO_HEADERS, value: "true"}
+            - {name: FORWARD_USER_INFO_HEADER_JWT_EXPIRES_SECONDS, value: "30"}
+            - name: FORWARD_USER_INFO_HEADER_JWT_SECRET
+              valueFrom:
+                secretKeyRef: {name: open-webui-memory, key: webui-jwt}
+            {{- end }}
             # Seeds the persisted Machines connection when no saved value exists.
             - name: MACHINE_CONNECTIONS
               valueFrom:

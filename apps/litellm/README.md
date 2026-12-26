@@ -1,5 +1,8 @@
 # LiteLLM inference gateway
 
+The opt-in [Hindsight pilot](../hindsight/README.md) documents the memory
+callback, dedicated virtual keys, identity requirements and rollback.
+
 The Talkback callback and its dedicated key identity are described in the
 [Talkback deployment guide](../talkback/README.md).
 
@@ -86,8 +89,8 @@ kubectl -n litellm get pods,svc
 ```
 
 Missing secret leaves the pod unable to start. Changing the Secret requires a
-pod restart to reload the environment variable. The image is pinned to the ARM64
-manifest of LiteLLM v1.113.2. A ConfigMap checksum triggers a rollout when its
+pod restart to reload the environment variable. The image is pinned by digest
+in [values.yaml](values.yaml). A ConfigMap checksum triggers a rollout when its
 configuration changes. Prompts are not intentionally logged; no external
 logging callbacks are configured, and telemetry is disabled. HTTP metadata and
 errors may still be logged; avoid verbose/debug logging for normal operation.

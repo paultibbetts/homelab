@@ -1,5 +1,8 @@
 # Open WebUI
 
+The [Hindsight pilot](../hindsight/README.md) uses optional signed user
+forwarding. Review all outbound connections before enabling this global setting.
+
 ## Kanidm SSO
 
 The chart configures the generic OpenID Connect provider in Open WebUI v0.14.0.

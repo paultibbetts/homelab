@@ -44,8 +44,22 @@ spec:
                   key: master-key
             - name: LITELLM_TELEMETRY_DISABLED
               value: "true"
-            {{- if .Values.talkback.enabled }}
+            {{- if or .Values.talkback.enabled .Values.memory.enabled }}
             - {name: PYTHONPATH, value: /etc/litellm}
+            {{- end }}
+            {{- if .Values.memory.enabled }}
+            - {name: MEMORY_API_URL, value: "http://hindsight.hindsight.svc.cluster.local:8888"}
+            - name: MEMORY_API_KEY
+              valueFrom:
+                secretKeyRef: {name: litellm-memory, key: api-key}
+            - name: MEMORY_POLICY
+              valueFrom:
+                secretKeyRef: {name: litellm-memory, key: policy}
+            - name: MEMORY_WEBUI_SECRET
+              valueFrom:
+                secretKeyRef: {name: litellm-memory, key: webui-jwt}
+            {{- end }}
+            {{- if .Values.talkback.enabled }}
             - {name: PRODUCER_URL, value: "http://talkback.talkback.svc.cluster.local:8000"}
             - {name: PRODUCER_TIMEOUT_SECONDS, value: "0.7"}
             - {name: RADIO_MODEL_ALIAS, value: "radio-dj"}

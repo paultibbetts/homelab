@@ -1,0 +1,108 @@
+{{- if .Values.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hindsight
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app.kubernetes.io/name: hindsight}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: hindsight}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: api
+          image: {{ .Values.image | quote }}
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: hindsight-auth, key: postgres-password}
+            - name: HINDSIGHT_API_DATABASE_URL
+              value: postgresql://hindsight:$(DB_PASSWORD)@hindsight-postgres:5432/hindsight
+            - {name: HINDSIGHT_API_TENANT_EXTENSION, value: "hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension"}
+            - name: HINDSIGHT_API_TENANT_API_KEY
+              valueFrom:
+                secretKeyRef: {name: hindsight-auth, key: api-key}
+            - {name: HINDSIGHT_API_LLM_PROVIDER, value: openai}
+            - {name: HINDSIGHT_API_LLM_BASE_URL, value: {{ .Values.inference.baseUrl | quote }}}
+            - {name: HINDSIGHT_API_LLM_MODEL, value: {{ .Values.inference.model | quote }}}
+            - name: HINDSIGHT_API_LLM_API_KEY
+              valueFrom:
+                secretKeyRef: {name: hindsight-auth, key: litellm-key}
+            - {name: HINDSIGHT_API_LLM_MAX_CONCURRENT, value: "1"}
+            - {name: HINDSIGHT_API_LLM_MAX_RETRIES, value: "1"}
+            - {name: HINDSIGHT_API_SKIP_LLM_VERIFICATION, value: "true"}
+            - {name: HINDSIGHT_API_WORKER_ENABLED, value: "true"}
+            - {name: HINDSIGHT_API_WORKER_MAX_SLOTS, value: "1"}
+            - {name: HINDSIGHT_API_WORKER_CONSOLIDATION_RESERVED_SLOTS, value: "0"}
+            - {name: HINDSIGHT_API_WORKER_MAX_RETRIES, value: "3"}
+            - {name: HINDSIGHT_API_WORKER_TASK_RETRY_BACKOFF_SECONDS, value: "60"}
+            - {name: HINDSIGHT_API_DB_POOL_MIN_SIZE, value: "2"}
+            - {name: HINDSIGHT_API_DB_POOL_MAX_SIZE, value: "10"}
+            - {name: HINDSIGHT_API_EMBEDDINGS_PROVIDER, value: local}
+            - {name: HINDSIGHT_API_EMBEDDINGS_LOCAL_MODEL, value: BAAI/bge-small-en-v1.5}
+            - {name: HINDSIGHT_API_RERANKER_PROVIDER, value: local}
+            - {name: HINDSIGHT_API_RERANKER_LOCAL_MODEL, value: hindsight-ai/hs-rerank-1}
+            - {name: HINDSIGHT_API_KB_EMBEDDINGS_PROVIDER, value: text}
+            - {name: HINDSIGHT_API_EMBEDDINGS_LOCAL_MAX_CONCURRENT, value: "1"}
+            - {name: HINDSIGHT_API_RERANKER_LOCAL_MAX_CONCURRENT, value: "1"}
+            - {name: OMP_NUM_THREADS, value: "1"}
+            - {name: HINDSIGHT_API_MCP_ENABLED, value: "false"}
+            - {name: HINDSIGHT_API_STORE_DOCUMENT_TEXT, value: "false"}
+            - {name: HINDSIGHT_API_AUDIT_LOG_ENABLED, value: "false"}
+            - {name: HINDSIGHT_API_METRICS_BACKLOG_ENABLED, value: "true"}
+            - {name: HINDSIGHT_API_ACCESS_LOG, value: "false"}
+            - {name: HINDSIGHT_API_LOG_LEVEL, value: WARNING}
+            - {name: HINDSIGHT_API_METRICS_INCLUDE_BANK_ID, value: "false"}
+            - {name: HINDSIGHT_API_OTEL_TRACES_ENABLED, value: "false"}
+          ports:
+            - {name: http, containerPort: 8888}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health/live, port: http}
+            periodSeconds: 30
+            timeoutSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hindsight
+spec:
+  selector: {app.kubernetes.io/name: hindsight}
+  ports:
+    - {name: http, port: 8888, targetPort: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hindsight-ingress
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: hindsight}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: litellm}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: litellm}
+        {{- if .Values.controlPlane.enabled }}
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: hindsight-control-plane}
+        {{- end }}
+      ports:
+        - {protocol: TCP, port: 8888}
+{{- end }}

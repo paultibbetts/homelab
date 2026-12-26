@@ -70,8 +70,14 @@ data:
 {{- end }}
     litellm_settings:
       turn_off_message_logging: true
+{{- if or .Values.talkback.enabled .Values.memory.enabled }}
+      callbacks:
 {{- if .Values.talkback.enabled }}
-      callbacks: ["talkback_callback.producer_callback"]
+        - talkback_callback.producer_callback
+{{- end }}
+{{- if .Values.memory.enabled }}
+        - memory_callback.memory_callback
+{{- end }}
 {{- end }}
     general_settings:
       master_key: os.environ/LITELLM_MASTER_KEY
@@ -79,4 +85,8 @@ data:
 {{- if .Values.talkback.enabled }}
   talkback_callback.py: |
 {{ .Files.Get "files/talkback_callback.py" | indent 4 }}
+{{- end }}
+{{- if .Values.memory.enabled }}
+  memory_callback.py: |
+{{ .Files.Get "files/memory_callback.py" | indent 4 }}
 {{- end }}
