@@ -1,7 +1,4 @@
 {
-  "argocd": {
-    "managerFilePatterns": ["/.*\\/.*\\/Chart\\.ya?ml$/"]
-  },
   "helm-values": {
     "managerFilePatterns": ["/values\\.ya?ml$/"]
   },
@@ -12,6 +9,12 @@
     {
       "matchCategories": ["docker"],
       "pinDigests": true
+    },
+    {
+      "description": "Group Helm chart minor and patch updates",
+      "matchManagers": ["helmv3"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Helm chart minor and patch updates"
     },
     {
       "description": "Track Plane MCP server v0 releases; the image also has Plane product-version tags",
