@@ -170,8 +170,8 @@ signups in the admin settings.
 Open WebUI sends document and search text to LiteLLM's OpenAI-compatible
 embedding endpoint. The [embed-auto group](../litellm/README.md#grounded-docs-embeddings)
 prefers the MacBook and falls back to the HomeOps NUC. Both use the same
-Ollama model. Sync LiteLLM first so the RK1 is out of the group before
-switching Open WebUI.
+Ollama model. The in-cluster RK1 Ollama endpoint is retired and is not part of
+this group.
 
 1. Create a dedicated LiteLLM virtual key using the
    [Grounded Docs key example](../groundeddocs/README.md#before-merging).
@@ -185,8 +185,9 @@ switching Open WebUI.
    Saved settings take precedence over the [chart defaults](values.yaml).
    Select OpenAI, enter the dedicated key, and use the embedding model and
    API base URL from the chart. Keep the `/v1` suffix. In admin Settings >
-   Connections, disable the saved RK1 Ollama connection separately. Fresh
-   installations default to disabled native Ollama connections.
+   Connections, remove any saved direct connection to the retired cluster
+   Ollama endpoint. Fresh installations default to disabled native Ollama
+   connections.
 4. Check that both workers have the same model digest and return compatible
    768-dimensional vectors. Test retrieval with ai-share off and confirm
    `embed-auto-nuc` in LiteLLM's request details. Repeat with ai-share on

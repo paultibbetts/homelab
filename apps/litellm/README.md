@@ -233,13 +233,15 @@ parameters may override defaults; do not configure clients to request reasoning.
 
 Configure Open WebUI under admin Connections with OpenAI-compatible base URL
 `http://litellm.litellm.svc.cluster.local:4000/v1` and the same key. Remove the RK1 native Ollama connection from saved Open WebUI settings after
-the gateway is verified. Direct Ollama clients must be reviewed separately.
+the gateway is verified. The in-cluster RK1 Ollama endpoint is retired; direct
+MacBook and NUC Ollama clients are separate.
 
 To check restart behaviour, after deployment use `kubectl -n litellm rollout
 restart deploy/litellm`, wait for rollout, then repeat the model-list and chat
 checks. This is a manual post-deployment test and briefly interrupts the proxy.
 Rollback by reverting the Git chart change and syncing Argo; remove the manually
-created Secret only if it is no longer needed. Ollama and its PVC are separate.
+created Secret only if it is no longer needed. This rollback does not restore
+the retired cluster Ollama service or its model data.
 
 ## Experimental multi-worker pool
 

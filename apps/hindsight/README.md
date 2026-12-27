@@ -24,7 +24,9 @@ Longhorn patterns. LiteLLM's dedicated PostgreSQL image lacks pgvector. A
 separate pgvector PostgreSQL 17 pod avoids modifying the gateway database,
 sharing its small claim or coupling migrations. The non-superuser database
 owner runs migrations. The 10 GiB claim has prune and deletion protection.
-The full API image and bundled models avoid competing with Ollama on the RK1.
+The full API image bundles embedding and reranking models, so Hindsight does
+not need a separate in-cluster Ollama service. These models still use CPU and
+memory on the Hindsight pod.
 The API requests 1 GiB and 500m CPU, with 4 GiB and two CPU limits. Measure
 actual headroom before use. Model downloads and cold starts can delay readiness.
 Check the initial image and model cache behaviour on ARM64.
