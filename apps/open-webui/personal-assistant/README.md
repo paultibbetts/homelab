@@ -80,9 +80,9 @@ foreground limit changes require a restart.
 
 The lead's `strata-gaming-pc` route uses the gaming PC's Strata
 endpoint. `macbook-qwen` currently maps to `ollama_chat/qwen3.8:27b`; it does
-not map to `local-auto`'s `qwen3.6:35b-mlx`. `local-auto` contains both workers
-and selects least-busy, with session affinity and native worker queues; it does
-not guarantee host placement. MacBook context length and KV settings for the
+not map to `local-auto`'s `muse-glimmer-1.5:latest`. `local-auto` contains both
+workers and selects least-busy with session affinity and native worker queues;
+that does not guarantee host placement. MacBook context length and KV settings for the
 configured model have not been verified. The PC is reported configured for 64K;
 do not infer an effective common window. Child completion is dispatched as a
 separate streaming chat; whether parent provider slots are released before a

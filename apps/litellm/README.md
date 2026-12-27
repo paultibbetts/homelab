@@ -197,7 +197,7 @@ The chart enables the experimental `localAuto.enabled` pool. The
 `macbook-qwen` and `strata-gaming-pc` IDs remain unchanged; `minimal` is retired.
 The old RK1 `assistant` alias is retired so Open WebUI can use that ID for its
 personal assistant preset. When enabled, `local-auto` contains the MacBook's
-`ollama_chat/qwen3.6:35b-mlx` and Strata's configured OpenAI-compatible model.
+`ollama_chat/muse-glimmer-1.5:latest` and Strata's configured OpenAI-compatible model.
 The explicit `macbook-qwen` route retains `qwen3.8:27b`; the models can have
 different resource requirements. Both routes reuse the existing endpoints and
 Kubernetes Secrets. Install the pool model on the MacBook before testing.

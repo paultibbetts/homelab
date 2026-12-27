@@ -16,7 +16,7 @@ embeddings:
 localAuto:
   # Limits are per LiteLLM deployment and include queued requests.
   enabled: true
-  macbookModel: qwen3.6:35b-mlx
+  macbookModel: muse-glimmer-1.5:latest
   maxOutstandingPerDeployment: 8
   timeoutSeconds: 1800
 macbook:
