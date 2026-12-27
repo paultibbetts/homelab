@@ -2,15 +2,5 @@
 apply_controlplane() (
   ip="$1"
   shift
-  config=controlplane.yaml
-
-  if [[ "$ip" == "10.1.21.214" ]]; then
-    config="$(mktemp "${TMPDIR:-/tmp}/homelab-talos-config.XXXXXX")"
-    trap 'rm -f "$config"' EXIT
-    talosctl machineconfig patch controlplane.yaml \
-      --patch @patches/nodes/ollama-rk1.yaml \
-      --output "$config"
-  fi
-
-  talosctl apply-config "$@" --nodes "$ip" --file "$config"
+  talosctl apply-config "$@" --nodes "$ip" --file controlplane.yaml
 )
