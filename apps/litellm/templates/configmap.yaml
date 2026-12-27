@@ -71,6 +71,7 @@ data:
           timeout: {{ .Values.localAuto.timeoutSeconds }}
           stream_timeout: {{ .Values.localAuto.timeoutSeconds }}
           max_parallel_requests: {{ .Values.localAuto.maxOutstandingPerDeployment }}
+          order: 2
         model_info:
           id: local-auto-macbook
           allowed_fails_policy:
@@ -85,6 +86,7 @@ data:
           timeout: {{ .Values.localAuto.timeoutSeconds }}
           stream_timeout: {{ .Values.localAuto.timeoutSeconds }}
           max_parallel_requests: {{ .Values.localAuto.maxOutstandingPerDeployment }}
+          order: 1
         model_info:
           id: local-auto-gaming-pc
           allowed_fails_policy:

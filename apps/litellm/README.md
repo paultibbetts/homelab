@@ -204,8 +204,12 @@ Kubernetes Secrets. Install the pool model on the MacBook before testing.
 `strata.enabled` must be
 true. This is not yet a validated production pool.
 
-`local-auto` uses least-busy routing and allows up to eight outstanding requests
-per LiteLLM deployment and proxy process, including requests waiting at a worker.
+`local-auto` prefers the gaming PC (`order: 1`) and uses the MacBook
+(`order: 2`) after the PC deployment fails or is unavailable. Least-busy routing
+still applies within the same order. Existing session affinity can keep an
+already-pinned conversation on its current deployment; new sessions start with
+the PC preference. The pool allows up to eight outstanding requests per
+LiteLLM deployment and proxy process, including requests waiting at a worker.
 The limit is an admission bound, not an inference concurrency setting: a ninth
 request selected for that deployment can receive a 429 rather than wait. The
 worker receives up to eight requests and manages execution and its local queue.
@@ -323,8 +327,9 @@ for these checks. Repeat streaming with `stream: true` and `curl -N`; inspect
 both the stream and worker logs, including cancellation and partial failure.
 
 1. Call `macbook-qwen` and `strata-gaming-pc` separately; identify each worker.
-   With both idle, send multiple new `local-auto` sessions and record the chosen
-   deployments. This is a selection test, not proof of a preference.
+   With both idle, send new `local-auto` sessions and confirm the PC deployment
+   serves them. Then make the PC deployment unavailable and confirm the MacBook
+   serves a new request in the same model group.
 2. Hold a long request open on each `local-auto` deployment in turn and start
    simultaneous new sessions. Repeat with both occupied and measure whether
    the next request fails or waits. Repeat with an explicit request holding each
