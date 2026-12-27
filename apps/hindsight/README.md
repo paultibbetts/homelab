@@ -90,8 +90,13 @@ forwarding. The steps below also describe manual preparation.
    to the pool, and verify structured extraction with the active worker. If
    needed, point that key's alias and allowlist at a single existing local
    model. For Open WebUI use a separate server-held key with the three eligible
-   local chat models. Limit both to inference routes and check they cannot
-   manage keys or configuration. Keep the master key out of both clients.
+   local chat models. When the Vercel models are enabled, add their `vercel-*`
+   names to this key for manual testing. Those direct Vercel model calls are
+   not automatically memory-enriched or retained by the pilot. A `local-auto`
+   request that falls back to Vercel still carries any memories retrieved
+   before LiteLLM routed the request. Limit both keys to inference routes and
+   check they cannot manage keys or configuration. Keep the master key out of
+   both clients.
    Do not enrol the worker key, Talkback or any shared master key.
 3. Fill the ignored `apps/hindsight/secret.shh.yaml` placeholder with distinct
    random values for `postgres-admin`, `postgres-password`, `api-key` and

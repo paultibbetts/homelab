@@ -18,6 +18,17 @@ from reconcile import compile_policy, require
 ROOT = Path(__file__).resolve().parents[2]
 GATEWAY = "https://litellm.lab.paultibbetts.uk"
 CHAT_MODELS = ["local-auto", "macbook-qwen", "strata-gaming-pc"]
+VERCEL_MODELS = [
+    "vercel-kimi-k3",
+    "vercel-kimi-k3-1-pro",
+    "vercel-glm-53",
+    "vercel-glm-53-flash",
+    "vercel-glm-54",
+    "vercel-deepseek-v41-flash",
+    "vercel-deepseek-v41-flash-1017",
+    "vercel-deepseek-v41-flash-1214",
+    "vercel-amazon-ergo-1",
+]
 KEYS = {
     "hindsight-worker": {
         "models": ["local-auto"],
@@ -25,7 +36,7 @@ KEYS = {
         "allowed_routes": ["/v1/chat/completions"],
     },
     "hindsight-webui": {
-        "models": CHAT_MODELS,
+        "models": CHAT_MODELS + VERCEL_MODELS,
         "allowed_routes": ["/v1/chat/completions", "/v1/models"],
     },
 }

@@ -24,6 +24,37 @@ strata:
   enabled: true
   apiBase: https://strata.cloud.paultibbetts.uk/v1
   model: strata
+vercel:
+  # Enable only after creating the Token Pass-scoped API key Secret.
+  enabled: true
+  models:
+    - name: vercel-kimi-k3
+      model: moonshotai/kimi-k3
+      id: vercel-token-pass-kimi-k3
+    - name: vercel-kimi-k3-1-pro
+      model: moonshotai/kimi-k3.1-pro
+      id: vercel-token-pass-kimi-k3-1-pro
+    - name: vercel-glm-53
+      model: zai/glm-5.3
+      id: vercel-token-pass-glm-53
+    - name: vercel-glm-53-flash
+      model: zai/glm-5.3-flash
+      id: vercel-token-pass-glm-53-flash
+    - name: vercel-glm-54
+      model: zai/glm-5.4
+      id: vercel-token-pass-glm-54
+    - name: vercel-deepseek-v41-flash
+      model: deepseek/deepseek-v4.1-flash
+      id: vercel-token-pass-deepseek-v41-flash
+    - name: vercel-deepseek-v41-flash-1017
+      model: deepseek/deepseek-v4.1-flash-1017
+      id: vercel-token-pass-deepseek-v41-flash-1017
+    - name: vercel-deepseek-v41-flash-1214
+      model: deepseek/deepseek-v4.1-flash-1214
+      id: vercel-token-pass-deepseek-v41-flash-1214
+    - name: vercel-amazon-ergo-1
+      model: amazon/ergo-1.0
+      id: vercel-token-pass-amazon-ergo-1
 nodeSelector:
   kubernetes.io/arch: arm64
   kubernetes.io/hostname: talos-1as-xc7

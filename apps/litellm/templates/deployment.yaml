@@ -84,6 +84,13 @@ spec:
                   name: litellm-strata
                   key: STRATA_API_KEY
             {{- end }}
+            {{- if .Values.vercel.enabled }}
+            - name: VERCEL_AI_GATEWAY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-vercel-ai-gateway
+                  key: api-key
+            {{- end }}
           ports:
             - name: http
               containerPort: 4000

@@ -48,6 +48,16 @@ data:
           timeout: {{ .Values.localAuto.timeoutSeconds }}
           stream_timeout: {{ .Values.localAuto.timeoutSeconds }}
 {{- end }}
+{{- if .Values.vercel.enabled }}
+{{- range .Values.vercel.models }}
+      - model_name: {{ .name | quote }}
+        litellm_params:
+          model: {{ printf "vercel_ai_gateway/%s" .model | quote }}
+          api_key: os.environ/VERCEL_AI_GATEWAY_API_KEY
+        model_info:
+          id: {{ .id | quote }}
+{{- end }}
+{{- end }}
 {{- if .Values.localAuto.enabled }}
 {{- if not .Values.strata.enabled }}
 {{- fail "localAuto requires strata.enabled" }}

@@ -61,6 +61,58 @@ There is no provider fallback. Existing readiness probes do not test inference.
 The new Open WebUI model can use the existing LiteLLM connection; configure its
 description and disable tools and unqualified features in the UI after sync.
 
+## Vercel Token Pass
+
+The chart can expose Vercel AI Gateway's currently featured Token Pass models
+as separate LiteLLM model names. It leaves the existing `local-auto` model
+group unchanged and does not add a global fallback. This lets you try the
+external models manually before enabling a local-first fallback for the
+Open WebUI key.
+
+Create an API key in Vercel AI Gateway with **Restrict to Token Pass only**
+enabled. This keeps the key within the Token Pass allowance; when the allowance
+or five-hour window is exhausted, requests through that key fail instead of
+using paid AI Gateway credits. The $5 tier has a five-hour usage cap, so an
+automation can still be unavailable until that window resets. Token Pass
+currently includes several models; the model list and IDs in `values.yaml`
+should be checked against Vercel's current [Token Pass model list](https://vercel.com/docs/ai-gateway/token-pass#featured-models-and-providers)
+before upgrading or changing the chart.
+
+Save the key in the ignored `apps/litellm/vercel-secret.shh.yaml` file, using
+this shape, then apply it before setting `vercel.enabled: true`:
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: litellm-vercel-ai-gateway
+  namespace: litellm
+type: Opaque
+stringData:
+  api-key: ""
+```
+
+Do not commit the file or paste the key into chat. Once the Secret exists,
+enable `vercel.enabled` and sync LiteLLM. Add the model names you want to test
+to the Open WebUI LiteLLM virtual key's allowed models. For the Hindsight
+pilot, this is the `hindsight-webui` key. The key needs permission for both
+`local-auto` and the chosen fallback model because LiteLLM checks fallback
+access against the caller's key.
+
+After manual model testing, configure a key-level fallback from `local-auto`
+to the selected `vercel-*` model on the Open WebUI virtual key. Do not configure
+this as a global fallback: Hindsight's worker key and coding-agent keys should
+remain local-only during this trial. Keep `hindsight-worker`'s model access
+unchanged. A local-first fallback sends the full prompt, including retrieved
+memory, to Vercel when local inference fails. Token Pass requests currently
+have zero data retention and are not used for training, but the upstream
+serving provider is Wafer and follows its terms.
+
+Grafana can show LiteLLM's external provider latency, token counts, fallback
+counts and estimated spend. Treat spend as an estimate and compare it with
+Vercel AI Gateway's Token Pass usage meter, which is authoritative for the
+subscription allowance. See the [metrics guide](../../system/monitoring-system/custom/litellm/README.md).
+
 ## Deployment and secret
 
 Before deploying the PostgreSQL-enabled chart, fill in the ignored
