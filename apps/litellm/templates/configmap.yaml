@@ -102,7 +102,6 @@ data:
 {{- end }}
     litellm_settings:
       turn_off_message_logging: true
-{{- if or .Values.talkback.enabled .Values.memory.enabled }}
       callbacks:
 {{- if .Values.talkback.enabled }}
         - talkback_callback.producer_callback
@@ -110,7 +109,33 @@ data:
 {{- if .Values.memory.enabled }}
         - memory_callback.memory_callback
 {{- end }}
-{{- end }}
+        - prometheus
+      require_auth_for_metrics_endpoint: true
+      prometheus_metrics_config:
+        - group: request-volume
+          metrics: [litellm_proxy_total_requests_metric]
+          include_labels: [requested_model, status_code, route, model_id, api_provider]
+        - group: request-errors
+          metrics: [litellm_proxy_failed_requests_metric]
+          include_labels: [requested_model, exception_status, exception_class, route, api_provider]
+        - group: end-to-end-latency
+          metrics: [litellm_request_total_latency_metric]
+          include_labels: [api_key_alias, requested_model, api_provider]
+        - group: provider-latency
+          metrics: [litellm_llm_api_latency_metric, litellm_llm_api_time_to_first_token_metric]
+          include_labels: [api_key_alias, requested_model, model_id, api_provider]
+        - group: token-throughput
+          metrics: [litellm_input_tokens_metric, litellm_output_tokens_metric]
+          include_labels: [api_key_alias, requested_model, model_id, api_provider]
+        - group: estimated-spend
+          metrics: [litellm_spend_metric]
+          include_labels: [api_key_alias, requested_model, model_id, api_provider]
+        - group: deployment-fallbacks
+          metrics: [litellm_deployment_successful_fallbacks, litellm_deployment_failed_fallbacks]
+          include_labels: [requested_model, fallback_model, exception_status, exception_class, model_id]
+        - group: deployment-cooldowns
+          metrics: [litellm_deployment_cooled_down]
+          include_labels: [model_id, api_provider, exception_status]
     general_settings:
       master_key: os.environ/LITELLM_MASTER_KEY
       store_prompts_in_spend_logs: false

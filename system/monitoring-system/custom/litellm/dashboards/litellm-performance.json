@@ -1,0 +1,86 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Prometheus scrape",
+      "targets": [{"expr": "up{job=\"litellm\"}", "legendFormat": "LiteLLM"}],
+      "fieldConfig": {"defaults": {"min": 0, "max": 1, "mappings": [{"type": "value", "options": {"0": {"text": "Down", "color": "red"}, "1": {"text": "Up", "color": "green"}}}]}},
+      "gridPos": {"h": 5, "w": 6, "x": 0, "y": 0}
+    },
+    {
+      "type": "timeseries",
+      "title": "Requests per second",
+      "targets": [{"expr": "sum by (requested_model) (rate(litellm_proxy_total_requests_metric_total[$__rate_interval]))", "legendFormat": "{{requested_model}}"}],
+      "fieldConfig": {"defaults": {"unit": "reqps"}},
+      "gridPos": {"h": 8, "w": 9, "x": 6, "y": 0}
+    },
+    {
+      "type": "timeseries",
+      "title": "Failed requests per second",
+      "targets": [{"expr": "sum by (requested_model, exception_class) (rate(litellm_proxy_failed_requests_metric_total[$__rate_interval]))", "legendFormat": "{{requested_model}} · {{exception_class}}"}],
+      "fieldConfig": {"defaults": {"unit": "reqps"}},
+      "gridPos": {"h": 8, "w": 9, "x": 15, "y": 0}
+    },
+    {
+      "type": "timeseries",
+      "title": "End-to-end latency p50 / p95",
+      "targets": [
+        {"expr": "histogram_quantile(0.50, sum by (requested_model, le) (rate(litellm_request_total_latency_metric_bucket[$__rate_interval])))", "legendFormat": "{{requested_model}} p50"},
+        {"expr": "histogram_quantile(0.95, sum by (requested_model, le) (rate(litellm_request_total_latency_metric_bucket[$__rate_interval])))", "legendFormat": "{{requested_model}} p95"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s"}},
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 8}
+    },
+    {
+      "type": "timeseries",
+      "title": "Provider latency p95 by deployment",
+      "targets": [{"expr": "histogram_quantile(0.95, sum by (model_id, le) (rate(litellm_llm_api_latency_metric_bucket[$__rate_interval])))", "legendFormat": "{{model_id}}"}],
+      "fieldConfig": {"defaults": {"unit": "s"}},
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 8}
+    },
+    {
+      "type": "timeseries",
+      "title": "Streaming time to first token p95",
+      "targets": [{"expr": "histogram_quantile(0.95, sum by (model_id, le) (rate(litellm_llm_api_time_to_first_token_metric_bucket[$__rate_interval])))", "legendFormat": "{{model_id}}"}],
+      "fieldConfig": {"defaults": {"unit": "s"}},
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 17}
+    },
+    {
+      "type": "timeseries",
+      "title": "Input and output tokens per second",
+      "targets": [
+        {"expr": "sum by (model_id) (rate(litellm_input_tokens_metric_total[$__rate_interval]))", "legendFormat": "{{model_id}} input"},
+        {"expr": "sum by (model_id) (rate(litellm_output_tokens_metric_total[$__rate_interval]))", "legendFormat": "{{model_id}} output"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "tps"}},
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 17}
+    },
+    {
+      "type": "timeseries",
+      "title": "Fallbacks and deployment cooldowns",
+      "targets": [
+        {"expr": "sum by (requested_model, fallback_model) (rate(litellm_deployment_successful_fallbacks_total[$__rate_interval]))", "legendFormat": "success {{requested_model}} → {{fallback_model}}"},
+        {"expr": "sum by (requested_model, fallback_model) (rate(litellm_deployment_failed_fallbacks_total[$__rate_interval]))", "legendFormat": "failed {{requested_model}} → {{fallback_model}}"},
+        {"expr": "sum by (model_id, exception_status) (rate(litellm_deployment_cooled_down_total[$__rate_interval]))", "legendFormat": "cooldown {{model_id}} · {{exception_status}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "reqps"}},
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 26}
+    },
+    {
+      "type": "timeseries",
+      "title": "Estimated spend in rolling hour (requires provider pricing)",
+      "targets": [{"expr": "sum by (requested_model, api_provider) (increase(litellm_spend_metric_total[1h]))", "legendFormat": "{{requested_model}} · {{api_provider}}"}],
+      "fieldConfig": {"defaults": {"unit": "currencyUSD"}},
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 26}
+    }
+  ],
+  "schemaVersion": 41,
+  "tags": ["litellm", "inference", "performance"],
+  "templating": {"list": []},
+  "time": {"from": "now-24h", "to": "now"},
+  "title": "LiteLLM Inference Performance",
+  "uid": "litellm-performance",
+  "version": 1
+}

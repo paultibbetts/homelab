@@ -108,9 +108,43 @@ kubectl -n litellm get pods,svc
 Missing secret leaves the pod unable to start. Changing the Secret requires a
 pod restart to reload the environment variable. The image is pinned by digest
 in [values.yaml](values.yaml). A ConfigMap checksum triggers a rollout when its
-configuration changes. Prompts are not intentionally logged; no external
-logging callbacks are configured, and telemetry is disabled. HTTP metadata and
-errors may still be logged; avoid verbose/debug logging for normal operation.
+configuration changes. Prompts are not stored in spend logs. Message logging to
+callbacks is disabled, and LiteLLM telemetry is disabled. The local Prometheus
+callback records aggregate request, latency, token, fallback and spend metrics,
+not request or response bodies. HTTP metadata and errors may still be logged;
+avoid verbose/debug logging for normal operation.
+
+## Metrics and diagnostics
+
+LiteLLM's Prometheus callback is enabled alongside Talkback and Hindsight. The
+metrics configuration is allowlisted to request counts and failures, end-to-end
+and provider latency, streaming time to first token, token throughput, fallback
+and cooldown counts, and estimated spend. Labels retain model, deployment,
+provider and key alias where useful, but exclude user emails, client IPs, raw
+key hashes and end-user identifiers. Prompt storage remains off.
+
+The existing `monitoring-system` application scrapes `/metrics` every 30 seconds
+with a dedicated virtual key restricted to that route. Create the key and
+Kubernetes Secret before syncing the monitoring changes. The key must never be
+the LiteLLM master key. See the [monitoring integration guide](../../system/monitoring-system/custom/litellm/README.md)
+for key and Secret setup, validation, and dashboard interpretation.
+
+The `LiteLLM Inference Performance` Grafana dashboard compares requested model
+groups and concrete deployment IDs. End-to-end latency includes LiteLLM work
+and the provider call; provider latency isolates the upstream inference. Time
+to first token is only populated for streaming requests. Token rates describe
+work completed, not model quality or GPU utilization. The spend panel is an
+estimate and becomes useful for external providers only when LiteLLM has
+accurate pricing for their models. Low-traffic p50/p95 values can be noisy.
+
+LiteLLM's `/metrics` endpoint is authenticated. A missing or invalid scrape
+Secret makes the Prometheus target fail but does not interrupt inference.
+Prometheus samples are aggregate and are not a live per-request trace. Use the
+Logs page for individual status and duration, and LiteLLM/worker pod logs for
+in-flight failures. The Logs page intentionally has no request/response body
+because `store_prompts_in_spend_logs` remains false. Do not enable it globally
+for routine diagnostics; use a short synthetic test window if inspecting a
+specific request body is necessary.
 
 ## Endpoints and checks
 
