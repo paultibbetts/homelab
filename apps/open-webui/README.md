@@ -33,11 +33,13 @@ Kanidm membership immediately terminates already-issued Open WebUI sessions.
    environment values; any existing database-stored OAuth provider settings
    will no longer be effective while enabled. Other persistent configuration is
    left enabled. Do not reset it.
-2. Authenticate with the Kanidm CLI and run the script from the repo root:
+2. From the HomeOps repo root (`~/code/homeops`), authenticate with the Kanidm
+   CLI and run the lab setup script:
 
    ```sh
+   cd ~/code/homeops
    kanidm login -D idm_admin
-   KANIDM_ADMIN=idm_admin ./kanidm-open-webui.sh
+   KANIDM_ADMIN=idm_admin ansible/scripts/kanidm/lab/setup-open-webui.sh
    ```
 
    It inspects existing objects, adds only missing direct membership and never
