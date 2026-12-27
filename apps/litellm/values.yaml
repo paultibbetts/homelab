@@ -9,6 +9,8 @@ memory:
 embeddings:
   model: nomic-embed-text:v1.5
   macbookTimeoutSeconds: 5
+  nucTimeoutSeconds: 30
+  nucApiBase: https://ollama.cloud.paultibbetts.uk
   rk1TimeoutSeconds: 120
   rk1ApiBase: http://ollama.ollama.svc.cluster.local:11434
 localAuto:

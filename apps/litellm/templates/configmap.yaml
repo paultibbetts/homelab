@@ -32,8 +32,18 @@ data:
       - model_name: embed-auto
         litellm_params:
           model: {{ printf "ollama/%s" .Values.embeddings.model | quote }}
-          api_base: {{ .Values.embeddings.rk1ApiBase | quote }}
+          api_base: {{ .Values.embeddings.nucApiBase | quote }}
           order: 2
+          drop_params: true
+          timeout: {{ .Values.embeddings.nucTimeoutSeconds }}
+        model_info:
+          id: embed-auto-nuc
+          mode: embedding
+      - model_name: embed-auto
+        litellm_params:
+          model: {{ printf "ollama/%s" .Values.embeddings.model | quote }}
+          api_base: {{ .Values.embeddings.rk1ApiBase | quote }}
+          order: 3
           drop_params: true
           timeout: {{ .Values.embeddings.rk1TimeoutSeconds }}
         model_info:

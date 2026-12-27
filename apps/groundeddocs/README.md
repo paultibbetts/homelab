@@ -12,14 +12,16 @@ Grounded Docs service address alongside the public lab URL. If the gateway
 reports a 403, check the Grounded Docs logs for a refused hostname.
 
 The single replica uses LiteLLM's `embed-auto` group. It prefers the MacBook
-and falls back to the RK1. The virtual key maps the existing model name to the
-group, so the stored model specification stays `nomic-embed-text:v1.5`.
+and falls back to the HomeOps NUC, then the RK1. The virtual key maps the
+existing model name to the group, so the stored model specification stays
+`nomic-embed-text:v1.5`.
 Telemetry is disabled.
 
 ## Before merging
 
-1. Check that the MacBook and RK1 have the same `nomic-embed-text:v1.5` model
-   digest and produce compatible 768-dimensional vectors. Use the
+1. Check that the MacBook, NUC and RK1 have the same `nomic-embed-text:v1.5` model
+   digest and produce compatible 768-dimensional vectors. Check the NUC with
+   `curl -fsS https://ollama.cloud.paultibbetts.uk/api/tags`. Use the
    [Ollama guide](../ollama/README.md) for the RK1. On the MacBook, check
    `ollama list` and pull the tag if needed. Verify ai-share allows authenticated
    `POST /api/embed` requests. Use public test content.
@@ -70,7 +72,8 @@ kubectl -n groundeddocs logs deploy/groundeddocs
 
 Index a small public documentation source in the UI, then use `search_docs`
 from an MCP client to look for a concept using different wording. Check the
-logs for embedding errors. Repeat with ai-share off, then on. Check the
+logs for embedding errors. Repeat with ai-share off, then on. With ai-share
+off and the NUC available, expect `embed-auto-nuc`. Check the
 deployment ID in LiteLLM's request details and measure search and crawl
 latency. Confirm a semantic match on an existing library and verify that
 an ordinary chat still works. Large crawls on the RK1 can delay Open WebUI
