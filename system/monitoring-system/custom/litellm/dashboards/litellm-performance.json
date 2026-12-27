@@ -74,6 +74,15 @@
       "targets": [{"expr": "sum by (requested_model, api_provider) (increase(litellm_spend_metric_total[1h]))", "legendFormat": "{{requested_model}} · {{api_provider}}"}],
       "fieldConfig": {"defaults": {"unit": "currencyUSD"}},
       "gridPos": {"h": 9, "w": 12, "x": 12, "y": 26}
+    },
+    {
+      "type": "stat",
+      "title": "Vercel Token Pass monthly budget estimate",
+      "description": "Static local budget estimate, not a metered value. Vercel lists Token Pass at USD $5/month; actual GBP billing varies with exchange rate and tax. Update the vector(5) value to match the invoice.",
+      "targets": [{"expr": "vector(5)", "legendFormat": "GBP/month"}],
+      "fieldConfig": {"defaults": {"unit": "currencyGBP", "decimals": 2}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "gridPos": {"h": 6, "w": 6, "x": 0, "y": 35}
     }
   ],
   "schemaVersion": 41,

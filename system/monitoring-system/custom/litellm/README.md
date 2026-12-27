@@ -62,6 +62,26 @@ the fallback panels should then identify the requested model and fallback.
 - **Estimated spend** depends on LiteLLM's provider pricing data. Treat it as
   unconfigured or approximate for local models.
 
+## Vercel Token Pass cost and allowance
+
+The Grafana **Vercel Token Pass monthly budget estimate** stat is a manually
+entered fixed cost of £5/month. It uses `vector(5)` in the dashboard JSON; update
+that value if the GBP amount on the invoice differs. Vercel lists the base pass
+at USD $5/month, so conversion and tax can change the actual GBP charge.
+
+LiteLLM's **Usage** page is useful for model-level request, token and estimated
+provider spend totals over a selected date range. Those totals do not directly
+show how much Token Pass allowance remains. Vercel applies different usage
+multipliers by model and also enforces a five-hour limit on the $5 tier, so its
+AI Gateway Token Pass usage view remains the source for the exact allowance.
+
+The current Grafana metrics cannot yet provide a dependable month-to-date
+allowance estimate: the monitoring values do not configure persistent Prometheus
+storage or retention for a full billing cycle. A future estimate would need
+persisted metrics retained for the whole selected billing period, plus the
+current Vercel model multipliers. Until then, use LiteLLM Usage to compare model
+spend and Vercel's Token Pass view to check allowance consumption.
+
 Prometheus histograms need enough requests to make percentiles representative.
 With little traffic, p50 and p95 can jump around or be absent. Prometheus
 metrics do not contain prompt or response text and do not show GPU utilization.
