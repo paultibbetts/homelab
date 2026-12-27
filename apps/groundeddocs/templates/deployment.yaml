@@ -43,6 +43,14 @@ spec:
                 secretKeyRef: {name: groundeddocs-litellm, key: api-key}
             - name: DOCS_MCP_EMBEDDING_MODEL
               value: {{ .Values.embeddingModel | quote }}
+            - name: DOCS_MCP_EMBEDDINGS_BATCH_SIZE
+              value: {{ .Values.embeddings.batchSize | quote }}
+            - name: DOCS_MCP_EMBEDDINGS_BATCH_CHARS
+              value: {{ .Values.embeddings.batchChars | quote }}
+            - name: DOCS_MCP_EMBEDDINGS_REQUEST_TIMEOUT_MS
+              value: {{ .Values.embeddings.requestTimeoutMs | quote }}
+            - name: DOCS_MCP_SCRAPER_MAX_CONCURRENCY
+              value: {{ .Values.scraper.maxConcurrency | quote }}
             - name: DOCS_MCP_SERVER_PUBLIC_URL
               value: {{ printf "https://%s" .Values.host | quote }}
             - name: DOCS_MCP_SERVER_ALLOWED_ORIGINS

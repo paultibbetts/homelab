@@ -17,6 +17,14 @@ existing model name to the group, so the stored model specification stays
 `nomic-embed-text:v1.5`.
 Telemetry is disabled.
 
+The [chart values](values.yaml) limit each embedding request by both chunk
+count and character count. A single crawl worker keeps large jobs from
+queuing concurrent batches on the NUC. The client timeout allows for a
+MacBook retry and a NUC attempt. It can still expire during RK1 fallback.
+After changing these settings, check the LiteLLM deployment ID and compare
+the time for a short search during a crawl with the time between crawls.
+See the [server configuration reference](https://github.com/arabold/docs-mcp-server/blob/v3.7.1/docs/setup/configuration.md#embeddings-embeddings).
+
 ## Before merging
 
 1. Check that the MacBook, NUC and RK1 have the same `nomic-embed-text:v1.5` model

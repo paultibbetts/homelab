@@ -7,6 +7,13 @@ externalDnsTarget: traefik.lab.paultibbetts.uk
 embeddingBaseUrl: http://litellm.litellm.svc.cluster.local:4000/v1
 # Keep the stored model name. The Grounded Docs virtual key aliases it to embed-auto.
 embeddingModel: nomic-embed-text:v1.5
+embeddings:
+  batchSize: 4
+  batchChars: 6000
+  # Allow time for LiteLLM to retry the MacBook before reaching the NUC.
+  requestTimeoutMs: 60000
+scraper:
+  maxConcurrency: 1
 storage:
   size: 10Gi
 resources:
