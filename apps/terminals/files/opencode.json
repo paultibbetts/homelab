@@ -1,0 +1,28 @@
+{
+  "model": "litellm/local-auto",
+  "agents": {
+    "title": { "model": "litellm/local-auto" },
+    "summary": { "model": "litellm/local-auto" },
+    "compaction": { "model": "litellm/local-auto" }
+  },
+  "policies": [
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "litellm", "effect": "allow" }
+  ],
+  "providers": {
+    "litellm": {
+      "name": "LiteLLM",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "env": ["LITELLM_API_KEY"],
+      "settings": {
+        "baseURL": "http://litellm.litellm.svc.cluster.local:4000/v1"
+      },
+      "models": {
+        "local-auto": {
+          "name": "Local Auto",
+          "capabilities": { "tools": true }
+        }
+      }
+    }
+  }
+}

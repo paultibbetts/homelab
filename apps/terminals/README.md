@@ -57,16 +57,50 @@ from Trial to reach `1.1.1.1:443` and the Kubernetes API service timed out.
 Other LAN destinations, other workspaces, private-repository credentials and
 persistence across restarts were not verified by those checks.
 
-To use OpenCode with LiteLLM, select `agent` in the machine template
-and restart the workspace after the orchestrator rollout. This profile retains
-Gitea access and adds LiteLLM; the existing `gitea` profile remains unchanged.
-Check the new pod labels and test the LiteLLM service without credentials first;
-its authenticated `/v1/models` endpoint should return HTTP 401. Configure OpenCode
-and a suitably scoped LiteLLM credential separately in the workspace. The
-in-cluster endpoint uses HTTP, so credentials and requests travel without TLS
-within the cluster. On 15 December 2026, Trial with the `agent` profile reached
-LiteLLM's `/v1/models` endpoint (HTTP 401 without a credential) and Gitea's API
-(HTTP 200). Authenticated inference has not yet been verified.
+## OpenCode in agent workspaces
+
+The [Terminals chart](templates/opencode.yaml) uses Kubernetes 1.36
+[mutating admission](https://kubernetes.io/docs/reference/access-authn-authz/mutating-admission-policy/)
+on creation of Terminals-managed `agent` pods in the `terminals` namespace.
+The [runtime configuration](files/opencode.json) mounts read-only at
+`/etc/opencode/opencode.json`. OpenCode 2.5.1 evaluates managed provider policies
+before user and project policies. The default, title, summary and compaction
+models use the [local pool](../litellm/README.md). The CLI can retry the gateway
+when unavailable. The `gitea` profile alone receives neither mount nor key.
+
+1. Check that the cluster serves `admissionregistration.k8s.io/v1` for both
+   MutatingAdmissionPolicy and MutatingAdmissionPolicyBinding and that Argo CD
+   can manage them. Provision a dedicated LiteLLM virtual key limited to
+   `local-auto` and store it in the `terminals` namespace Secret
+   `terminals-opencode` under `api-key`. Use the ignored
+   `apps/terminals/opencode.shh.yaml` workflow. A missing Secret blocks startup.
+   All processes in an agent workspace can read this shared credential.
+   The gateway connection uses in-cluster HTTP. Restrict agent template access
+   to trusted users.
+2. Sync the chart and verify the policy and binding before starting workspaces.
+   Select `agent` and stop and start existing workspaces to recreate the pods
+   with their original home PVCs. Repeat after key rotation. The ConfigMap
+   updates in place after sync. Use a fresh standalone process after projection
+   or restart the workspace to refresh a running service. Skillshare continues
+   to manage global agents and skills under the persistent home.
+3. Check the mount, Secret reference and labels on the new pod. Confirm only
+   `litellm/local-auto` is listed and inspect both profiles and permissions.
+   Run these probes in a disposable directory and confirm the two requests
+   in LiteLLM. The last command must exit nonzero with `Model unavailable`.
+
+   ```sh
+   opencode models --standalone
+   opencode debug agents --standalone
+   opencode run --standalone --agent software-engineer 'Reply OK without tools.'
+   opencode run --standalone --agent software-reviewer 'Reply OK without tools.'
+   opencode run --standalone --agent software-reviewer --model openai/gpt-4o 'Reply OK.'
+   ```
+
+4. Refresh Merlin's `software-delegation` skill and model instructions using
+   the ai/system engineering setup guide. For future per-agent routing, add
+   local aliases in LiteLLM, scope the virtual key to them, declare them under
+   `providers.litellm.models` and set `agents.<name>.model` in the runtime file.
+   Verify tool calling on each worker before relying on engineering workflows.
 
 ## Security and storage
 
@@ -122,8 +156,7 @@ is publicly pullable or requires registry credentials on the workspace pod.
 Changing the image requires a workspace restart; preserve its PVC and do not use
 reset or deletion. The first ARM64 image was published by Gitea Actions and its
 digest verified in the registry; its startup on the cluster remains to be tested.
-Model provider configuration and credentials are separate from
-the image, as are the network policies needed to reach LiteLLM and OpenAI.
+The chart supplies the OpenCode configuration and LiteLLM credentials at runtime.
 
 The LimitRange supplies default container requests of 250m CPU and 512Mi memory
 and limits of 2 CPU and 2Gi memory where not otherwise specified. The server

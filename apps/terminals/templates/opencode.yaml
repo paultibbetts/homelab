@@ -1,0 +1,74 @@
+{{- if .Values.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: terminals-opencode
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+data:
+  opencode.json: |
+{{- .Files.Get "files/opencode.json" | nindent 4 }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: terminals-opencode
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  failurePolicy: Fail
+  reinvocationPolicy: Never
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: terminals
+    objectSelector:
+      matchLabels:
+        app.kubernetes.io/managed-by: terminals
+        app.kubernetes.io/part-of: open-terminal
+        homelab.paultibbetts.uk/litellm: allowed
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+  matchConditions:
+    - name: workspace
+      expression: object.spec.containers.exists(c, c.name == "open-terminal")
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: |
+          Object{spec: Object.spec{
+            volumes: [Object.spec.volumes{
+              name: "terminals-opencode",
+              configMap: Object.spec.volumes.configMap{name: "terminals-opencode"}
+            }],
+            containers: [Object.spec.containers{
+              name: "open-terminal",
+              volumeMounts: [Object.spec.containers.volumeMounts{
+                name: "terminals-opencode", mountPath: "/etc/opencode", readOnly: true
+              }],
+              env: [
+                Object.spec.containers.env{
+                  name: "LITELLM_API_KEY",
+                  valueFrom: Object.spec.containers.env.valueFrom{
+                    secretKeyRef: Object.spec.containers.env.valueFrom.secretKeyRef{
+                      name: "terminals-opencode", key: "api-key"
+                    }
+                  }
+                },
+                Object.spec.containers.env{name: "OPENCODE_DISABLE_MODELS_FETCH", value: "1"}
+              ]
+            }]
+          }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: terminals-opencode
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  policyName: terminals-opencode
+{{- end }}
