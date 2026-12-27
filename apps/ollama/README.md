@@ -43,10 +43,9 @@ it is accidentally given the label.
 
 ## Embeddings
 
-The RK1 instance is intended for embeddings, not chat. Open WebUI connects
-using `http://ollama.ollama.svc.cluster.local:11434` and the model
-`nomic-embed-text:v1.5`; see the [Open WebUI guide](../open-webui/README.md)
-for its persisted settings and retrieval test. Ollama handles one request at a
+The RK1 instance serves direct clients. The [Open WebUI guide](../open-webui/README.md#embeddings-and-document-retrieval)
+describes switching saved settings to LiteLLM for MacBook and NUC embeddings.
+Ollama handles one request at a
 time and keeps one model loaded. Other clients can still call its API and load
 other models, evicting the embedding model; retiring the LiteLLM route does not
 prevent direct chat access. Review any Home Assistant integration using the old

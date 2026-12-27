@@ -17,9 +17,11 @@ oidc:
   secretName: open-webui-oidc
   # Enable only temporarily after checking the existing account and Kanidm email policy.
   mergeAccountsByEmail: true
-ollamaBaseUrl: http://ollama.ollama.svc.cluster.local:11434
 embeddings:
-  engine: ollama
+  engine: openai
+  apiBaseUrl: http://litellm.litellm.svc.cluster.local:4000/v1
+  secretName: open-webui-embeddings
+  # The LiteLLM virtual key aliases this model to embed-auto.
   model: nomic-embed-text:v1.5
 webSearch:
   enabled: true

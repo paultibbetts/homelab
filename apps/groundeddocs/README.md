@@ -12,7 +12,7 @@ Grounded Docs service address alongside the public lab URL. If the gateway
 reports a 403, check the Grounded Docs logs for a refused hostname.
 
 The single replica uses LiteLLM's `embed-auto` group. It prefers the MacBook
-and falls back to the HomeOps NUC, then the RK1. The virtual key maps the
+and falls back to the HomeOps NUC. The virtual key maps the
 existing model name to the group, so the stored model specification stays
 `nomic-embed-text:v1.5`.
 Telemetry is disabled.
@@ -20,17 +20,16 @@ Telemetry is disabled.
 The [chart values](values.yaml) limit each embedding request by both chunk
 count and character count. A single crawl worker keeps large jobs from
 queuing concurrent batches on the NUC. The client timeout allows for a
-MacBook retry and a NUC attempt. It can still expire during RK1 fallback.
+MacBook retry and a NUC attempt.
 After changing these settings, check the LiteLLM deployment ID and compare
 the time for a short search during a crawl with the time between crawls.
 See the [server configuration reference](https://github.com/arabold/docs-mcp-server/blob/v3.7.1/docs/setup/configuration.md#embeddings-embeddings).
 
 ## Before merging
 
-1. Check that the MacBook, NUC and RK1 have the same `nomic-embed-text:v1.5` model
+1. Check that the MacBook and NUC have the same `nomic-embed-text:v1.5` model
    digest and produce compatible 768-dimensional vectors. Check the NUC with
-   `curl -fsS https://ollama.cloud.paultibbetts.uk/api/tags`. Use the
-   [Ollama guide](../ollama/README.md) for the RK1. On the MacBook, check
+   `curl -fsS https://ollama.cloud.paultibbetts.uk/api/tags`. On the MacBook, check
    `ollama list` and pull the tag if needed. Verify ai-share allows authenticated
    `POST /api/embed` requests. Use public test content.
 2. As a LiteLLM administrator, create a dedicated virtual key via
@@ -84,28 +83,29 @@ logs for embedding errors. Repeat with ai-share off, then on. With ai-share
 off and the NUC available, expect `embed-auto-nuc`. Check the
 deployment ID in LiteLLM's request details and measure search and crawl
 latency. Confirm a semantic match on an existing library and verify that
-an ordinary chat still works. Large crawls on the RK1 can delay Open WebUI
-embedding requests. A failed query embedding falls back to full-text search,
+an ordinary chat still works. A failed query embedding falls back to full-text search,
 so a successful search alone does not prove vector retrieval.
 
-To roll back, revert the Grounded Docs endpoint and key changes first and
-verify direct RK1 embeddings. Then remove the LiteLLM group and revoke the
-dedicated virtual key. Keep the claim and the existing model name.
+To roll back, restore the previous Grounded Docs endpoint and key settings
+and verify embeddings there before removing the LiteLLM group and revoking
+the dedicated virtual key. Keep the claim and the existing model name.
 
 ## Invalid embedding model at startup
 
 Grounded Docs can send a test embedding during startup. From the trusted
-network, check the RK1 tags and test the direct fallback provider.
+network, check the NUC tags and test the LiteLLM route with the Grounded Docs
+virtual key in `GROUNDEDDOCS_KEY`.
 
 ```sh
-curl -fsS https://ollama.lab.paultibbetts.uk/api/tags | jq -r '.models[].name'
-curl -sS https://ollama.lab.paultibbetts.uk/v1/embeddings \
+curl -fsS https://ollama.cloud.paultibbetts.uk/api/tags | jq -r '.models[].name'
+curl -sS https://litellm.lab.paultibbetts.uk/v1/embeddings \
+  -H "Authorization: Bearer $GROUNDEDDOCS_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"model":"nomic-embed-text:v1.5","input":"test","encoding_format":"float"}' \
   | jq 'if .error then .error else (.data[0].embedding | length) end'
 ```
 
-If the tag is missing, run `kubectl -n ollama exec deploy/ollama -- ollama pull nomic-embed-text:v1.5`.
+If the tag is missing, pull `nomic-embed-text:v1.5` on the affected worker.
 Repeat the test and expect 768 dimensions. Kubernetes retries a failed
 Grounded Docs container automatically. If the test succeeds but startup
 still fails, check the deployed endpoint and model against the chart.

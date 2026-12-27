@@ -11,8 +11,6 @@ embeddings:
   macbookTimeoutSeconds: 5
   nucTimeoutSeconds: 30
   nucApiBase: https://ollama.cloud.paultibbetts.uk
-  rk1TimeoutSeconds: 120
-  rk1ApiBase: http://ollama.ollama.svc.cluster.local:11434
 localAuto:
   # Limits are per LiteLLM deployment and include queued requests.
   enabled: true

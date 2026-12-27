@@ -6,9 +6,8 @@ callback, dedicated virtual keys, identity requirements and rollback.
 The Talkback callback and its dedicated key identity are described in the
 [Talkback deployment guide](../talkback/README.md).
 
-Single LiteLLM Proxy for the MacBook and Strata inference services. The old
-RK1 `minimal` chat route is retired; the RK1 Ollama service is used for
-embeddings. A dedicated PostgreSQL instance in
+LiteLLM routes chat requests to the MacBook and Strata. It routes embeddings
+to the MacBook and HomeOps NUC. A dedicated PostgreSQL instance in
 the `litellm` namespace provides virtual-key storage; Redis is not configured.
 Existing clients use the master key, which is an administrator credential:
 use only on the trusted homelab network.
@@ -27,14 +26,13 @@ availability and the ingress source address still require end-to-end testing.
 ## Grounded Docs embeddings
 
 The `embed-auto` group uses the native Ollama `/api/embed` endpoint with
-`nomic-embed-text:v1.5` on all three machines. Deployment order prefers the
+`nomic-embed-text:v1.5` on both machines. Deployment order prefers the
 MacBook with its existing ai-share credential, then the HomeOps NUC over
-private HTTPS, then the RK1. The embedding deployments drop unsupported
-parameters such as `encoding_format`. Ollama
-returns floats by default. The per-attempt timeouts in [values.yaml](values.yaml)
-are five seconds for the MacBook, 30 seconds for the NUC and two minutes for
-the RK1. The existing router retry can try the MacBook
-twice before fallback. The timeout is per attempt, so measure actual latency.
+private HTTPS. Requests fail if both are unavailable. The embedding deployments
+drop unsupported parameters such as `encoding_format`. Ollama returns floats
+by default. The per-attempt timeouts in [values.yaml](values.yaml) are five
+seconds for the MacBook and 30 seconds for the NUC. The router can try the
+MacBook twice before fallback.
 The MacBook receives indexed text and search queries over the existing
 ingress, including the LAN hop described above.
 

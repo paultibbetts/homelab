@@ -156,7 +156,7 @@ hop uses unencrypted HTTP on the LAN and requires Windows firewall restrictions.
 On rollback set `realtimeAudio.enabled` false and restore the audio settings in
 Open WebUI; remove the Secret only when no longer needed.
 
-A single trial instance connects to the existing Ollama service. Argo CD's apps
+A single Open WebUI instance connects to LiteLLM. Argo CD's apps
 ApplicationSet discovers this chart and creates the `open-webui` namespace.
 After merging, check `kubectl -n open-webui rollout status deploy/open-webui`
 and open https://open-webui.lab.paultibbetts.uk. The first account becomes the
@@ -165,17 +165,31 @@ signups in the admin settings.
 
 ## Embeddings and document retrieval
 
-The RK1 Ollama service is reserved for embeddings. The chart seeds
-`EMBEDDING_ENGINE=ollama`, `EMBEDDING_MODEL=nomic-embed-text:v1.5` and the
-internal Ollama URL. Open WebUI persists document settings in its database, so
-these values do not override saved settings. After the model is pulled as
-[described in the Ollama guide](../ollama/README.md), set the embedding engine,
-model and Ollama URL in admin Settings > Documents and save. Remove or disable
-the RK1 connection in admin Settings > Connections to stop offering its chat
-models; this saved connection is independent of the embedding URL. The chart's
-`OLLAMA_BASE_URL` still seeds that connection for a fresh database, so remove it
-there too. Check existing model presets and system-model settings for the retired
-LiteLLM `minimal` route and select an available chat model instead.
+Open WebUI sends document and search text to LiteLLM's OpenAI-compatible
+embedding endpoint. The [embed-auto group](../litellm/README.md#grounded-docs-embeddings)
+prefers the MacBook and falls back to the HomeOps NUC. Both use the same
+Ollama model. Sync LiteLLM first so the RK1 is out of the group before
+switching Open WebUI.
+
+1. Create a dedicated LiteLLM virtual key using the
+   [Grounded Docs key example](../groundeddocs/README.md#before-merging).
+   Set `key_alias` to `open-webui-embeddings` and keep the model alias and
+   `/v1/embeddings` restriction. Use a separate key for Open WebUI.
+2. For a fresh database, supply the key in the `api-key` field of the
+   `open-webui-embeddings` Secret in namespace `open-webui` before sync.
+   The Secret is optional so the pod can start with a key saved in the UI.
+   Embeddings require a valid key. Keep credentials out of Git.
+3. For an existing database, update admin Settings > Documents and save.
+   Saved settings take precedence over the [chart defaults](values.yaml).
+   Select OpenAI, enter the dedicated key, and use the embedding model and
+   API base URL from the chart. Keep the `/v1` suffix. In admin Settings >
+   Connections, disable the saved RK1 Ollama connection separately. Fresh
+   installations default to disabled native Ollama connections.
+4. Check that both workers have the same model digest and return compatible
+   768-dimensional vectors. Test retrieval with ai-share off and confirm
+   `embed-auto-nuc` in LiteLLM's request details. Repeat with ai-share on
+   and check for `embed-auto-macbook`. Verify retrieval from an existing
+   document as well as a new upload.
 
 The standard Open WebUI image provides embedded ChromaDB for vector storage.
 The previous slim image defaults to pgvector, which requires a PostgreSQL
