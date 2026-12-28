@@ -36,7 +36,11 @@ spec:
       destination:
         server: 'https://kubernetes.default.svc'
         namespace: '{{ default `{{.path.basename}}` $stack.namespace }}'
+{{- if eq $stack.name "apps" }}
+      project: '{{ `{{- if eq .path.basename "terminals" -}}` }}terminals{{ `{{- else -}}` }}{{ default "default" $stack.project }}{{ `{{- end }}` }}'
+{{- else }}
       project: '{{ default "default" $stack.project }}'
+{{- end }}
       source:
         repoURL: {{ $.Values.gitops.repo }}
         path: '{{ `{{.path.path}}` }}'

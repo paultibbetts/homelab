@@ -34,6 +34,23 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
+  name: terminals
+  namespace: {{ .Release.Namespace }}
+spec:
+  sourceRepos:
+    - "*"
+  destinations:
+    - server: "*"
+      namespace: terminals
+  clusterResourceWhitelist:
+    - group: admissionregistration.k8s.io
+      kind: MutatingAdmissionPolicy
+    - group: admissionregistration.k8s.io
+      kind: MutatingAdmissionPolicyBinding
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
   name: system
   namespace: {{ .Release.Namespace }}
 spec:
