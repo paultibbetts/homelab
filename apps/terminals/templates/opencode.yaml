@@ -36,20 +36,35 @@ spec:
     - name: workspace
       expression: object.spec.containers.exists(c, c.name == "open-terminal")
   mutations:
-    - patchType: ApplyConfiguration
-      applyConfiguration:
+    # ApplyConfiguration cannot merge env[].valueFrom.secretKeyRef because it
+    # is atomic. JSONPatch replaces these lists while retaining other entries.
+    - patchType: JSONPatch
+      jsonPatch:
         expression: |
-          Object{spec: Object.spec{
-            volumes: [Object.spec.volumes{
-              name: "terminals-opencode",
-              configMap: Object.spec.volumes.configMap{name: "terminals-opencode"}
-            }],
-            containers: [Object.spec.containers{
-              name: "open-terminal",
-              volumeMounts: [Object.spec.containers.volumeMounts{
-                name: "terminals-opencode", mountPath: "/etc/opencode", readOnly: true
-              }],
-              env: [
+          [
+            JSONPatch{
+              op: "add",
+              path: "/spec/volumes",
+              value: object.spec.volumes.filter(v, v.name != "terminals-opencode") + [
+                Object.spec.volumes{
+                  name: "terminals-opencode",
+                  configMap: Object.spec.volumes.configMap{name: "terminals-opencode"}
+                }
+              ]
+            },
+            JSONPatch{
+              op: "add",
+              path: "/spec/containers/" + string(object.spec.containers.map(c, c.name).indexOf("open-terminal")) + "/volumeMounts",
+              value: object.spec.containers[object.spec.containers.map(c, c.name).indexOf("open-terminal")].volumeMounts.filter(m, m.name != "terminals-opencode") + [
+                Object.spec.containers.volumeMounts{
+                  name: "terminals-opencode", mountPath: "/etc/opencode", readOnly: true
+                }
+              ]
+            },
+            JSONPatch{
+              op: "add",
+              path: "/spec/containers/" + string(object.spec.containers.map(c, c.name).indexOf("open-terminal")) + "/env",
+              value: object.spec.containers[object.spec.containers.map(c, c.name).indexOf("open-terminal")].env.filter(e, e.name != "LITELLM_API_KEY" && e.name != "OPENCODE_DISABLE_MODELS_FETCH") + [
                 Object.spec.containers.env{
                   name: "LITELLM_API_KEY",
                   valueFrom: Object.spec.containers.env.valueFrom{
@@ -60,8 +75,8 @@ spec:
                 },
                 Object.spec.containers.env{name: "OPENCODE_DISABLE_MODELS_FETCH", value: "1"}
               ]
-            }]
-          }}
+            }
+          ]
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: MutatingAdmissionPolicyBinding
