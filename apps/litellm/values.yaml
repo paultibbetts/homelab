@@ -1,4 +1,4 @@
-image: ghcr.io/berriai/litellm:1.114.2@sha256:65b213f306fe0c4a5993ff07a31bde9ca0b26617ab3b538fa189b97404d552fc
+image: ghcr.io/berriai/litellm:1.116.0@sha256:c9110ea17890c8c830c7745e8b1a508f4a7c7fd24ebe84cad003d0ab7dbcf52f
 postgres:
   image: postgres:18-alpine
   storage: 2Gi
