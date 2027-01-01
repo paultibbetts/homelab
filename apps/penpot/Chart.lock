@@ -1,6 +1,6 @@
 dependencies:
 - name: penpot
   repository: https://helm.penpot.app
-  version: 1.17.0
-digest: sha256:2f265409fd32f4ef2a00da7d3c6ec10983d9ec36933d65fdab89b583a761515e
-generated: "2026-12-11T00:03:39.09886122Z"
+  version: 1.18.0
+digest: sha256:9101b9ad578651e035c4b10effd9d2496558020ec11d3a8602ee722086b3de09
+generated: "2027-01-01T00:02:45.745089675Z"
