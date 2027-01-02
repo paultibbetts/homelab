@@ -3,7 +3,7 @@ mealie:
   baseUrl: https://mealie.cloud.paultibbetts.uk
 
 grocy:
-  image: ghcr.io/happycynic/pv-grocy:0.2.2@sha256:11760387f3b4702b36317e673c609f0ad1033ec9c07c83e4b6f53cc5899352f7
+  image: ghcr.io/happycynic/pv-grocy:0.2.3@sha256:c927b4c446dab2046e1c5b673baec6eba94140e4320d023f3f93599096617825
   baseUrl: http://grocy.grocy.svc.cluster.local
 
 gitea:
